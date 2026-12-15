@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grace Prayers</title>
+<meta name="description" content="Short prayers for real days, from World Changers Youth Experience.">
+<meta name="theme-color" content="#121b33">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg">
+<style>
+  html,body{margin:0;height:100%;background:#f5f0e6}
+  @media (prefers-color-scheme:dark){html,body{background:#0f1526}}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block}
+  noscript{display:block;padding:24px;font-family:system-ui,sans-serif}
+</style>
+</head>
+<body>
+<!-- Apps Script web app (Grace Prayers (WCYE), worldchangers.ye@gmail.com). Keep this URL by updating the existing deployment. -->
+<script>
+  var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwRoID-34lBRSjfJp0bycLk5WwPd3iF0YoQNmuZDNtUtKxoMj8warPQ0QJCPCViqX-f/exec';
+  var f = document.createElement('iframe');
+  f.title = 'Grace Prayers';
+  f.allow = 'autoplay; clipboard-write; web-share';
+  f.src = APPS_SCRIPT_URL + (location.hash || '');
+  document.body.appendChild(f);
+</script>
+<noscript>WCYE Prayers needs JavaScript turned on.</noscript>
+</body>
+</html>
