@@ -1,0 +1,425 @@
+<script>
+(function(){
+'use strict';
+
+/* ---------- icons (same drawings as the original) ---------- */
+var P={
+ search:'<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>',
+ heart:'<path d="M12 19.2s-6.4-3.9-6.4-8A3.6 3.6 0 0 1 12 8.6a3.6 3.6 0 0 1 6.4 2.6c0 4.1-6.4 8-6.4 8z"/>',
+ sun:'<circle cx="12" cy="12" r="3.4"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/>',
+ moon:'<path d="M15.5 4.8A7.2 7.2 0 1 0 19 15.2 5.6 5.6 0 0 1 15.5 4.8z"/>',
+ shield:'<path d="M12 3.5 19 6v6.2c0 4-2.8 6.6-7 8.3-4.2-1.7-7-4.3-7-8.3V6z"/><path d="M9 12.2 11 14l4-4.2"/>',
+ home:'<path d="M4 11.5 12 4l8 7.5"/><path d="M7 10.5V20h10v-9.5"/>',
+ wind:'<path d="M4 9h9a3 3 0 1 0-3-3"/><path d="M4 15h13a3 3 0 1 1-3 3"/>',
+ cloud:'<path d="M7.5 17.5h8.2a3.3 3.3 0 0 0 .4-6.6 4.6 4.6 0 0 0-8.8 1.6A2.8 2.8 0 0 0 7.5 17.5z"/>',
+ level:'<circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><path d="M5.5 19v-3.2a2.5 2.5 0 0 1 2.5-2.5h0a2.5 2.5 0 0 1 2.5 2.5"/><path d="M13.5 19v-3.2a2.5 2.5 0 0 1 2.5-2.5h0a2.5 2.5 0 0 1 2.5 2.5"/>',
+ refresh:'<path d="M19 12a7 7 0 1 1-2-4.9"/><path d="M19 4.5V9h-4.5"/>',
+ users:'<circle cx="9" cy="9" r="2.4"/><circle cx="16" cy="9.5" r="2"/><path d="M4.8 18.5c.6-2.4 2.4-3.7 4.2-3.7s3.6 1.3 4.2 3.7"/><path d="M13 15.1c.8-.5 1.8-.8 3-.8 1.6 0 3.1 1 3.7 3.2"/>',
+ book:'<path d="M5 5.5h6.5A2.5 2.5 0 0 1 14 8v11H7.2A2.2 2.2 0 0 0 5 21.2z"/><path d="M19 5.5h-6.5A2.5 2.5 0 0 0 10 8v11h6.8A2.2 2.2 0 0 1 19 21.2z"/>',
+ check:'<path d="m5 12.5 4.2 4.2L19 7.5"/>',
+ back:'<path d="M15 5 8 12l7 7"/>',
+ speaker:'<path d="M4 10h3.2L11 6.8v10.4L7.2 14H4z"/><path d="M14.2 9.2a3.2 3.2 0 0 1 0 5.6"/><path d="M16.6 7a6 6 0 0 1 0 10"/>',
+ stop:'<rect x="7" y="7" width="10" height="10" rx="1.6"/>',
+ share:'<circle cx="7" cy="12" r="2.1"/><circle cx="16.5" cy="7" r="2.1"/><circle cx="16.5" cy="17" r="2.1"/><path d="m9 11 5.4-3.1M9 13l5.4 3.1"/>',
+ copy:'<rect x="8" y="7.5" width="10" height="12" rx="1.8"/><path d="M6.5 15.5v-9A1.5 1.5 0 0 1 8 5h7"/>',
+ mail:'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="m4.8 7.2 7.2 5.6 7.2-5.6"/>',
+ print:'<path d="M7 9V4.5h10V9"/><rect x="4" y="9" width="16" height="7" rx="1.8"/><path d="M7 14h10v5.5H7z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ lock:'<rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'
+};
+function I(n){return '<svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||P.check)+'</g></svg>';}
+var MARK='<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mark-gradient" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1b5853"/><stop offset="0.55" stop-color="#2f7a70"/><stop offset="1" stop-color="#e0c08a"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#mark-gradient)"/><circle cx="16" cy="13" r="4" fill="#fff8ee"/><path d="M7 23.2c2.6-3.6 4.5-3.6 7.1 0 2.6-3.6 4.5-3.6 7.1 0 1.8-2.5 3.1-2.5 4.3 0" fill="none" stroke="#fff8ee" stroke-width="1.7" stroke-linecap="round"/></svg>';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(id){return document.getElementById(id);}
+function run(fn){var a=[].slice.call(arguments,1);return new Promise(function(res,rej){var r=google.script.run.withSuccessHandler(res).withFailureHandler(rej);r[fn].apply(r,a);});}
+
+/* ---------- storage ---------- */
+var mem={};
+function sget(k,ss){try{return (ss?sessionStorage:localStorage).getItem(k);}catch(e){return mem[k]||null;}}
+function sset(k,v,ss){mem[k]=v;try{(ss?sessionStorage:localStorage).setItem(k,v);}catch(e){}}
+function sdel(k,ss){delete mem[k];try{(ss?sessionStorage:localStorage).removeItem(k);}catch(e){}}
+var THEME='grace-prayers-theme', FAVS='grace-prayers-favorites', TOKEN='grace-prayers-admin';
+function favs(){try{var a=JSON.parse(sget(FAVS)||'[]');return Array.isArray(a)?a.filter(function(x){return typeof x==='string';}):[];}catch(e){return[];}}
+function toggleFav(id){var f=favs(),i=f.indexOf(id);if(i>=0)f.splice(i,1);else f.unshift(id);sset(FAVS,JSON.stringify(f));updateDot();return i<0;}
+
+/* ---------- state ---------- */
+var D=null, A=null, token=sget(TOKEN,true)||'', main=$('content');
+function cat(id){return D.categories.filter(function(c){return c.id===id;})[0];}
+function prayer(id){return D.prayers.filter(function(p){return p.id===id;})[0];}
+function verses(p){return (p.verse?[p.verse]:[]).concat(p.verses||[]);}
+
+/* ---------- theme & header ---------- */
+function theme(){return document.documentElement.getAttribute('data-theme')||'light';}
+function applyTheme(t){
+  if(t!=='light'&&t!=='dark')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  document.documentElement.setAttribute('data-theme',t);
+  var b=$('themeBtn');b.innerHTML=I(t==='dark'?'sun':'moon');b.setAttribute('aria-pressed',t==='dark');
+  b.setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode');
+  if(D)drawBrand();
+}
+function drawBrand(){
+  var s=D.settings,src=theme()==='dark'?s.logoDark:s.logoLight,b=$('brand');
+  b.innerHTML=(src?'<img class="header-logo" alt="World Changers Youth Experience" src="'+esc(src)+'">':MARK)+'<span>'+esc(s.appTitle)+'</span>';
+  var img=b.querySelector('img');if(img)img.onerror=function(){img.outerHTML=MARK;};
+  document.title=s.appTitle;
+}
+function updateDot(){var a=$('nav-favs'),d=a.querySelector('.dot');if(favs().length&&!d)a.insertAdjacentHTML('beforeend','<span class="dot" aria-hidden="true"></span>');if(!favs().length&&d)d.remove();}
+$('nav-search').innerHTML=I('search');$('nav-favs').innerHTML=I('heart');
+applyTheme(sget(THEME));
+$('themeBtn').onclick=function(){var t=theme()==='dark'?'light':'dark';sset(THEME,t);applyTheme(t);};
+
+/* ---------- routing ---------- */
+document.addEventListener('click',function(e){
+  var a=e.target.closest('a[href^="#/"]');
+  if(a&&!e.defaultPrevented){e.preventDefault();var h=a.getAttribute('href');if(location.hash===h)render();else location.hash=h;}
+});
+window.addEventListener('hashchange',function(){stopRead();render();});
+function route(){return (location.hash||'#/').replace(/^#/,'').split('/').filter(Boolean).map(decodeURIComponent);}
+function render(){
+  if(!D)return;
+  var r=route(),v=r[0]||'',html;
+  ['nav-search','nav-favs'].forEach(function(id){$(id).removeAttribute('aria-current');});
+  if(v==='admin'){adminRender(r.slice(1));return;}
+  if(v==='c'&&cat(r[1]))html=vCategory(cat(r[1]));
+  else if(v==='p'&&prayer(r[1]))html=vPrayer(prayer(r[1]));
+  else if(v==='identity')html=vIdentity();
+  else if(v==='search'){html=vSearch();$('nav-search').setAttribute('aria-current','page');}
+  else if(v==='favorites'){html=vFavs();$('nav-favs').setAttribute('aria-current','page');}
+  else if(v==='request')html=vRequest();
+  else html=vHome();
+  main.innerHTML=html;window.scrollTo(0,0);
+  wire(v,r[1]);
+  if(v==='identity'&&r[1]){var el=$('a-'+r[1]);if(el)el.scrollIntoView();}
+}
+
+/* ---------- shared pieces ---------- */
+function back(to,label){return '<a class="back-link" href="'+to+'">'+I('back')+esc(label)+'</a>';}
+function verseHtml(v){var s=D.settings;return '<figure class="verse"><blockquote>'+esc(v.text)+'</blockquote><figcaption><cite>'+esc(v.reference)+'</cite>'+(s.translationAbbr?'<span class="translation">'+esc(s.translationAbbr)+'<span class="visually-hidden">, '+esc(s.translationName)+'</span></span>':'')+'</figcaption></figure>';}
+function noteHtml(n){if(!n)return '';var lead=String(n.lead||'');var links=(n.links||[]).map(function(l,i){return '<span>'+(i>0?' or ':'')+'<a href="'+esc(l.href)+'" target="_top">'+esc(l.label)+'</a></span>';}).join('');if(links&&lead&&!/\s$/.test(lead))lead+=' ';return '<p class="note">'+esc(lead)+links+esc(n.tail||'')+'</p>';}
+function rowLink(href,title,snip,kicker){return '<a class="row-link" href="'+href+'">'+(kicker?'<p class="kicker">'+esc(kicker)+'</p>':'')+'<h2>'+esc(title)+'</h2>'+(snip?'<p>'+esc(snip)+'</p>':'')+'</a>';}
+function snippet(t){t=String(t||'').replace(/\s+/g,' ').trim();return t.length<=140?t:t.slice(0,137).replace(/\s+$/,'')+'…';}
+function base(){var u=D.settings.publicUrl||'';return u?u.replace(/#.*$/,'').replace(/\/?$/,'/'):'';}
+function prayerUrl(p){return base()?base()+'#/p/'+encodeURIComponent(p.id):'';}
+function versesText(vs){var out=[];vs.forEach(function(v){out.push(v.text,v.reference+(D.settings.translationAbbr?' ('+D.settings.translationAbbr+')':''),'');});return out;}
+function prayerText(p){return [p.title,''].concat(p.paragraphs,[''],versesText(verses(p)),[D.settings.appTitle,prayerUrl(p)]).join('\n').replace(/\n+$/,'');}
+function identText(p){return [p.title,''].concat(p.paragraphs,[''],versesText(p.verse?[p.verse]:[]),[D.settings.appTitle,base()?base()+'#/identity':'']).join('\n').replace(/\n+$/,'');}
+function mailto(subject,body){return 'mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);}
+function today(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+function daily(){ // same pick as the original site (FNV-1a hash of the date)
+  var ps=D.prayers;if(!ps.length)return null;var d=new Date(),s=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),h=2166136261;
+  for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+  return ps[(h>>>0)%ps.length];
+}
+
+/* ---------- copy / share / print ---------- */
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(function(){return true;},function(){return fallbackCopy(t);});
+  return Promise.resolve(fallbackCopy(t));
+}
+function fallbackCopy(t){try{var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.left='-9999px';document.body.appendChild(a);a.select();var ok=document.execCommand('copy');a.remove();return ok;}catch(e){return false;}}
+function printDoc(title,inner){
+  var css='body{font-family:Georgia,"Times New Roman",serif;color:#121b33;margin:36px;line-height:1.55}h1{font-size:26px;margin:0 0 4px}h2{font-size:19px;margin:22px 0 6px}.meta{font-family:Arial,sans-serif;color:#555;font-size:13px;margin:0 0 18px}p{margin:0 0 12px;font-size:16px}blockquote{margin:14px 0 4px;padding-left:14px;border-left:3px solid #121b33;font-style:italic}cite{display:block;font-style:normal;font-weight:bold;font-family:Arial,sans-serif;font-size:13px;margin:0 0 12px 17px}.item{page-break-inside:avoid;border-top:1px solid #ddd;padding-top:12px;margin-top:16px}table{border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px}td,th{border:1px solid #ccc;padding:6px;text-align:left;vertical-align:top}.foot{font-family:Arial,sans-serif;color:#777;font-size:11px;margin-top:28px}';
+  var html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+'</style></head><body>'+inner+'<p class="foot">'+esc(D.settings.appTitle)+' · World Changers Youth Experience</p></body></html>';
+  var w=null;try{w=window.open('','_blank');}catch(e){}
+  if(w&&w.document){w.document.open();w.document.write(html);w.document.close();setTimeout(function(){try{w.focus();w.print();}catch(e){}},250);return;}
+  var pa=$('printArea');pa.innerHTML='<style>@media print{'+css.replace(/body\{/,'#printArea{')+'}</style>'+inner;
+  document.body.classList.add('printing');setTimeout(function(){window.print();document.body.classList.remove('printing');},50);
+}
+function printItemHtml(p,kicker){
+  return '<div class="item">'+(kicker?'<p class="meta">'+esc(kicker)+'</p>':'')+'<h1>'+esc(p.title)+'</h1>'+p.paragraphs.map(function(t){return '<p>'+esc(t)+'</p>';}).join('')+
+    verses(p).map(function(v){return '<blockquote>'+esc(v.text)+'</blockquote><cite>'+esc(v.reference)+(D.settings.translationAbbr?' ('+esc(D.settings.translationAbbr)+')':'')+'</cite>';}).join('')+'</div>';
+}
+
+/* ---------- read aloud: recorded MP3, then the device voice ---------- */
+var audio=null,speaking=false,readBtn=null;
+function setRead(b,on){if(!b)return;b.innerHTML=I(on?'stop':'speaker')+(on?'Stop':'Read it to me');b.setAttribute('aria-pressed',on);}
+function stopRead(){if(audio){try{audio.pause();}catch(e){}audio=null;}if(window.speechSynthesis)speechSynthesis.cancel();speaking=false;setRead(readBtn,false);readBtn=null;}
+function canSpeak(){return 'speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';}
+function toggleRead(p,b){
+  if(readBtn===b){stopRead();return;}
+  stopRead();readBtn=b;setRead(b,true);
+  var baseUrl=D.settings.audioBaseUrl;
+  if(p.audio&&baseUrl){
+    audio=new Audio(baseUrl.replace(/\/?$/,'/')+encodeURIComponent(p.id)+'.mp3');
+    audio.onended=stopRead;
+    audio.onerror=function(){if(readBtn===b){audio=null;speak(p,b);}};
+    var pr=audio.play();if(pr&&pr.catch)pr.catch(function(){if(readBtn===b&&audio){audio=null;speak(p,b);}});
+  }else speak(p,b);
+}
+function speak(p,b){
+  if(!canSpeak()){stopRead();return;}
+  var parts=[p.title].concat(p.paragraphs);verses(p).forEach(function(v){parts.push(v.reference+'. '+v.text);});
+  speaking=true;var i=0;
+  (function next(){if(!speaking||readBtn!==b)return;if(i>=parts.length){stopRead();return;}var u=new SpeechSynthesisUtterance(parts[i++]);u.rate=.95;u.onend=next;u.onerror=stopRead;speechSynthesis.speak(u);})();
+}
+
+/* =================== Public screens =================== */
+function vHome(){
+  var d=daily(),c=d&&cat(d.categoryId),s=D.settings;
+  var tiles=D.categories.slice().sort(function(a,b){return a.title.localeCompare(b.title,'en',{sensitivity:'base'});}).map(function(c){
+    return '<a class="tile" href="#/c/'+esc(c.id)+'"><span class="tone tone-'+esc(c.id)+'">'+I(c.icon)+'</span><h3>'+esc(c.title)+'</h3></a>';}).join('');
+  return '<div class="page">'+(s.tagline?'<p class="tagline">'+esc(s.tagline)+'</p>':'')+
+   (d?'<a class="day" href="#/p/'+esc(d.id)+'"><p class="kicker">Prayer of the day</p><p class="meta">'+esc(today().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+'</p><h2>'+esc(d.title)+'</h2>'+(c?'<p>'+esc(c.title)+'</p>':'')+'<p class="clamp">'+esc(d.paragraphs[0]||'')+'</p><span class="text-action">Pray this</span></a>':'')+
+   (D.identity.length?'<a class="identity-link" href="#/identity"><span class="tone tone-in-christ">'+I('shield')+'</span><span class="identity-copy"><strong>Who God says I am</strong><span>Loved, righteous, and free. Not a grade you earn.</span></span></a>':'')+
+   '<a class="request-link" href="#/request"><strong>Need special prayer?</strong><span>Send a prayer request to the '+esc(s.teamName)+'.</span></a>'+
+   '<h2 class="section-title">Pray about</h2><div class="tiles">'+tiles+'</div>'+
+   '<div class="footer"><a class="leader" href="#/admin">Leader sign-in</a></div></div>';
+}
+function vCategory(c){
+  var ps=D.prayers.filter(function(p){return p.categoryId===c.id;}),last='',out='';
+  ps.forEach(function(p){if(p.section&&p.section!==last)out+='<h2 class="section-title">'+esc(p.section)+'</h2>';last=p.section;out+=rowLink('#/p/'+esc(p.id),p.title,p.paragraphs[0]);});
+  return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">'+esc(c.title)+'</h1><p class="lede">'+esc(c.description)+'</p>'+noteHtml(c.note)+'<div class="stack">'+(out||'<div class="empty"><h2>No prayers yet</h2><p>Check back soon.</p></div>')+'</div></div>';
+}
+function vPrayer(p){
+  var c=cat(p.categoryId),saved=favs().indexOf(p.id)>=0;
+  return '<article class="page">'+back(c?'#/c/'+esc(c.id):'#/',c?c.title:'Home')+'<h1 class="prayer-title" tabindex="-1">'+esc(p.title)+'</h1>'+
+   '<div class="prayer-body">'+p.paragraphs.map(function(t){return '<p>'+esc(t)+'</p>';}).join('')+'</div>'+
+   '<div class="verses">'+verses(p).map(verseHtml).join('')+'</div>'+
+   '<div class="actions">'+(canSpeak()||(p.audio&&D.settings.audioBaseUrl)?'<button type="button" class="primary" id="readBtn" aria-pressed="false">'+I('speaker')+'Read it to me</button>':'<p class="hint">Read aloud isn’t available in this browser. You can still read the prayer here.</p>')+
+   '<div class="action-row"><button type="button" class="ghost" id="favBtn" aria-pressed="'+saved+'">'+I('heart')+(saved?'Saved':'Save')+'</button><button type="button" class="ghost" id="shareBtn">'+I('share')+'Share</button><button type="button" class="ghost" id="copyBtn">'+I('copy')+'Copy</button></div>'+
+   '<div class="action-row two"><a class="ghost" href="'+esc(mailto(p.title,prayerText(p)))+'" target="_top">'+I('mail')+'Email</a><button type="button" class="ghost" id="printBtn">'+I('print')+'Print</button></div>'+
+   '<p class="status" role="status" id="status"></p></div></article>';
+}
+function vIdentity(){
+  return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">Who God says I am</h1><p class="lede">These are gifts. You don’t earn them by being impressive, consistent, or calm. They are already yours in Jesus. Read one slowly.</p>'+
+   '<div class="action-row two"><button type="button" class="ghost" id="printAllId">'+I('print')+'Print all</button><a class="ghost" href="'+esc(mailto('Who God says I am',D.identity.map(identText).join('\n\n———\n\n')))+'" target="_top">'+I('mail')+'Email all</a></div>'+
+   '<div class="stack">'+D.identity.map(function(a){
+     return '<article class="affirmation" id="a-'+esc(a.id)+'"><h2>'+esc(a.title)+'</h2><div class="body">'+a.paragraphs.map(function(t){return '<p>'+esc(t)+'</p>';}).join('')+'</div>'+(a.verse?verseHtml(a.verse):'')+
+      '<div class="action-row"><button type="button" class="ghost" data-copy="'+esc(a.id)+'">'+I('copy')+'Copy</button><a class="ghost" href="'+esc(mailto(a.title,identText(a)))+'" target="_top">'+I('mail')+'Email</a><button type="button" class="ghost" data-print="'+esc(a.id)+'">'+I('print')+'Print</button></div><p class="status" role="status"></p></article>';
+   }).join('')+'</div></div>';
+}
+function vSearch(){return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">Search</h1><form class="search-form" role="search" id="sform"><label class="visually-hidden" for="prayer-search">Search prayers and verses</label><input id="prayer-search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search prayers and verses"></form><div id="results"><p class="lede">Try a word like peace, test, friends, or forgiven.</p></div></div>';}
+function vFavs(){
+  var ps=favs().map(prayer).filter(Boolean);
+  return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">Favorites</h1>'+(ps.length?'<div class="stack">'+ps.map(function(p){var c=cat(p.categoryId);return rowLink('#/p/'+esc(p.id),p.title,p.paragraphs[0],c?c.title:'');}).join('')+'</div>':'<div class="empty"><h2>Nothing saved yet</h2><p>Tap the heart on a prayer and it stays on this phone. It is not uploaded anywhere.</p></div>')+'</div>';
+}
+function vRequest(){
+  var t=esc(D.settings.teamName);
+  return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">Need special prayer?</h1><p class="lede">Send a prayer request to the '+t+'. They will receive it and pray for you. Nothing is saved on this phone, and your request is only shared with the team.</p>'+
+   '<div id="sent"></div><form class="request-form" id="reqForm" novalidate><input class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true" type="text" name="_honey">'+
+   '<label>First name<input autocomplete="given-name" name="firstName" maxlength="60"></label><label>Last name<input autocomplete="family-name" name="lastName" maxlength="60"></label>'+
+   '<label>Phone number (with area code)<span class="field-hint">Use a 10-digit number, including the area code.</span><input inputmode="numeric" autocomplete="tel" placeholder="(770) 555-0123" type="tel" name="phone" maxlength="20"></label>'+
+   '<fieldset class="choice"><legend>Would you like a call back from the '+t+'?</legend><label><input type="radio" value="yes" name="callBack">Yes, please call me</label><label><input type="radio" value="no" name="callBack">No, just pray for me</label></fieldset>'+
+   '<label>Prayer request<textarea name="request" rows="5" maxlength="4000"></textarea></label><p class="form-error" id="formErr" role="alert"></p><button type="submit" class="primary" id="reqBtn">Send a prayer request</button></form>'+
+   '<p class="note">If you are in danger, or you might hurt yourself, call or text <a href="tel:988" target="_top">988</a> or call <a href="tel:911" target="_top">911</a>. You can also tell a trusted adult right now.</p></div>';
+}
+
+function status(el,msg){if(!el)return;el.textContent=msg;clearTimeout(el._t);el._t=setTimeout(function(){el.textContent='';},4000);}
+function wire(v,id){
+  if(v==='p'){
+    var p=prayer(id),st=$('status');
+    if($('readBtn'))$('readBtn').onclick=function(){toggleRead(p,this);};
+    $('favBtn').onclick=function(){var on=toggleFav(p.id);this.setAttribute('aria-pressed',on);this.innerHTML=I('heart')+(on?'Saved':'Save');status(st,on?'Saved on this phone.':'Removed from this phone.');};
+    $('copyBtn').onclick=function(){copyText(prayerText(p)).then(function(ok){status(st,ok?'Copied.':'Couldn’t copy the prayer.');});};
+    $('shareBtn').onclick=function(){
+      var t=prayerText(p);
+      if(navigator.share){navigator.share({title:p.title,text:t}).then(function(){status(st,'Shared.');},function(e){if(e&&e.name==='AbortError')return;copyText(t).then(function(ok){status(st,ok?'Sharing isn’t available here, so the prayer was copied.':'Couldn’t copy the prayer.');});});}
+      else copyText(t).then(function(ok){status(st,ok?'Sharing isn’t available here, so the prayer was copied.':'Couldn’t copy the prayer.');});
+    };
+    $('printBtn').onclick=function(){var c=cat(p.categoryId);printDoc(p.title,printItemHtml(p,c?c.title:''));};
+  }
+  if(v==='identity'){
+    [].forEach.call(document.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){var a=D.identity.filter(function(x){return x.id===b.getAttribute('data-copy');})[0];var st=b.closest('article').querySelector('.status');copyText(identText(a)).then(function(ok){status(st,ok?'Copied.':'Couldn’t copy.');});};});
+    [].forEach.call(document.querySelectorAll('[data-print]'),function(b){b.onclick=function(){var a=D.identity.filter(function(x){return x.id===b.getAttribute('data-print');})[0];printDoc(a.title,printItemHtml(a,'Who God says I am'));};});
+    $('printAllId').onclick=function(){printDoc('Who God says I am','<h1>Who God says I am</h1><p class="meta">These are gifts. They are already yours in Jesus.</p>'+D.identity.map(function(a){return printItemHtml(a);}).join(''));};
+  }
+  if(v==='search'){var q=$('prayer-search');$('sform').onsubmit=function(e){e.preventDefault();};q.oninput=function(){doSearch(q.value);};q.focus();}
+  if(v==='request')wireRequest();
+}
+function doSearch(q){
+  var r=$('results'),words=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if(!words.length){r.innerHTML='<p class="lede">Try a word like peace, test, friends, or forgiven.</p>';return;}
+  var hits=[];
+  D.prayers.forEach(function(p){var c=cat(p.categoryId);var hay=[p.title].concat(p.paragraphs,verses(p).map(function(v){return v.reference+' '+v.text;}),[c?c.title:'']).join('\n').toLowerCase();if(words.every(function(w){return hay.indexOf(w)>=0;}))hits.push(rowLink('#/p/'+esc(p.id),p.title,snippet(p.paragraphs[0]),c?c.title:'Prayer'));});
+  D.identity.forEach(function(a){var hay=[a.title].concat(a.paragraphs,a.verse?[a.verse.reference,a.verse.text]:[],['who god says i am']).join('\n').toLowerCase();if(words.every(function(w){return hay.indexOf(w)>=0;}))hits.push(rowLink('#/identity/'+esc(a.id),a.title,snippet(a.paragraphs[0]),'Who God says I am'));});
+  r.innerHTML=hits.length?'<p class="results-label" role="status">'+(hits.length===1?'1 result':hits.length+' results')+'</p><div class="stack">'+hits.join('')+'</div>':'<p class="lede" role="status">Nothing matches that yet.</p>';
+}
+function wireRequest(){
+  var f=$('reqForm'),err=$('formErr'),btn=$('reqBtn');
+  f.onsubmit=function(e){
+    e.preventDefault();err.textContent='';
+    var cb=f.querySelector('input[name=callBack]:checked');
+    var d={firstName:f.firstName.value.trim(),lastName:f.lastName.value.trim(),phone:f.phone.value,callBack:cb?cb.value:'',request:f.request.value.trim(),_honey:f._honey.value};
+    var digits=d.phone.replace(/\D/g,'');if(digits.charAt(0)==='1'&&digits.length>=11)digits=digits.slice(1);
+    var m=!d.firstName?'Add your first name so the team knows who you are.':!d.lastName?'Add your last name too.':digits.length<10?'Enter a 10-digit phone number, including the area code. For example, (770) 555-0123.':!d.callBack?'Choose whether you would like a call back.':!d.request?'Write what you want them to pray about.':'';
+    if(m){err.textContent=m;return;}
+    btn.disabled=true;btn.textContent='Sending…';
+    run('submitPrayerRequest',d).then(function(r){
+      btn.disabled=false;btn.textContent='Send a prayer request';
+      if(!r||!r.ok){err.textContent=(r&&r.error)||'It didn’t send. Please try again.';return;}
+      f.reset();
+      $('sent').innerHTML='<div class="sent-screen" role="status"><div class="sent-check" aria-hidden="true">✓</div><h2>Prayer request sent</h2><p>Thank you. Your prayer request was sent to the '+esc(D.settings.teamName)+', and they will be praying for you. If you asked for a call back, someone from the team will reach out.</p><p class="sent-verse">“Casting all your worries on him, because he cares for you.” 1 Peter 5:7 (WEB)</p><div class="sent-actions"><a class="sent-btn" href="#/">Back to Home</a><button type="button" class="sent-btn secondary" id="again">Send another request</button></div></div>';
+      $('again').onclick=function(){$('sent').innerHTML='';};window.scrollTo(0,0);
+    },function(){btn.disabled=false;btn.textContent='Send a prayer request';err.textContent='It didn’t send. Check your connection and try again, or talk to a leader you trust.';});
+  };
+}
+
+/* =================== Leader area =================== */
+var TABS=[['prayers','Prayers'],['identity','Who God says I am'],['categories','Categories'],['requests','Requests'],['settings','Settings']];
+function adminFail(e){
+  if(e&&/SIGNED_OUT/.test(e.message||e)){token='';sdel(TOKEN,true);A=null;location.hash='#/admin';render();return '';}
+  return (e&&e.message)||String(e);
+}
+function adminRender(r){
+  if(!token){main.innerHTML=vLogin();wireLogin();window.scrollTo(0,0);return;}
+  if(!A){main.innerHTML='<div class="page"><p class="lede">Loading leader tools…</p></div>';run('adminGetAll',token).then(function(d){A=d;adminRender(r);},function(e){var m=adminFail(e);if(m)main.innerHTML='<div class="page"><p class="form-error">'+esc(m)+'</p></div>';});return;}
+  var tab=r[0]||'prayers',id=r[1],html;
+  if(tab==='prayer')html=vEditPrayer(id),tab='prayers';
+  else if(tab==='ident')html=vEditIdent(id),tab='identity';
+  else if(tab==='category')html=vEditCat(id),tab='categories';
+  else if(tab==='identity')html=vAdminIdent();
+  else if(tab==='categories')html=vAdminCats();
+  else if(tab==='requests')html=vAdminReqs(id||'open');
+  else if(tab==='settings')html=vAdminSettings();
+  else html=vAdminPrayers(id||'');
+  var newCount=A.requests.filter(function(q){return q.status==='New';}).length;
+  main.innerHTML='<div class="page">'+back('#/','Back to the app')+'<h1 class="prayer-title" tabindex="-1">Leader tools</h1><nav class="admin-tabs" aria-label="Leader sections">'+
+    TABS.map(function(t){return '<a href="#/admin/'+t[0]+'"'+(t[0]===tab?' aria-current="page"':'')+'>'+esc(t[1])+(t[0]==='requests'&&newCount?' ('+newCount+')':'')+'</a>';}).join('')+'<a href="#/admin/signout" id="signout">Sign out</a></nav>'+html+'</div>';
+  window.scrollTo(0,0);adminWire(r);
+}
+function vLogin(){return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">Leader sign-in</h1><p class="lede">For WCYE leaders who add and update prayers or follow up on requests.</p><form class="request-form" id="loginForm"><label>PIN<input type="password" inputmode="numeric" autocomplete="current-password" name="pin" maxlength="8"></label><p class="form-error" id="loginErr" role="alert"></p><button class="primary" type="submit">'+I('lock')+'Sign in</button></form></div>';}
+function wireLogin(){
+  var f=$('loginForm');f.pin.focus();
+  f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('button');b.disabled=true;
+    run('adminLogin',f.pin.value).then(function(r){b.disabled=false;if(!r.ok){$('loginErr').textContent=r.error;return;}token=r.token;sset(TOKEN,token,true);A=r.data;location.hash='#/admin/prayers';render();},function(e){b.disabled=false;$('loginErr').textContent=(e&&e.message)||'Sign-in failed.';});};
+}
+function badge(t,cls){return '<span class="badge'+(cls?' '+cls:'')+'">'+esc(t)+'</span>';}
+function aCat(id){return A.categories.filter(function(c){return c.id===id;})[0];}
+function vAdminPrayers(filter){
+  var groups=A.categories.filter(function(c){return !filter||c.id===filter;}).map(function(c){
+    var ps=A.prayers.filter(function(p){return p.categoryId===c.id;});
+    return '<h2 class="section-title">'+esc(c.title)+'</h2><div class="stack">'+(ps.map(function(p){
+      return '<a class="row-link" href="#/admin/prayer/'+esc(p.id)+'"><h2>'+esc(p.title)+'</h2><p>'+esc(p.paragraphs[0]||'')+'</p><span class="badges">'+(p.active?'':badge('Hidden','off'))+(p.section?badge(p.section):'')+(p.audio?badge('Recording'):'')+'</span></a>';}).join('')||'<p class="hint">No prayers in this category yet.</p>')+'</div>';}).join('');
+  var orphans=A.prayers.filter(function(p){return !aCat(p.categoryId);});
+  return '<div class="toolbar"><a class="primary" href="#/admin/prayer/new">'+I('plus')+'Add prayer</a><button type="button" class="ghost" id="printPrayers">'+I('print')+'Print'+(filter?' category':' all')+'</button></div>'+
+   '<form class="request-form"><label>Show<select id="catFilter"><option value="">All categories</option>'+A.categories.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===filter?' selected':'')+'>'+esc(c.title)+'</option>';}).join('')+'</select></label></form>'+groups+
+   (orphans.length?'<h2 class="section-title">No category</h2><div class="stack">'+orphans.map(function(p){return '<a class="row-link" href="#/admin/prayer/'+esc(p.id)+'"><h2>'+esc(p.title)+'</h2></a>';}).join('')+'</div>':'');
+}
+function field(label,html,hint){return '<label>'+esc(label)+(hint?'<span class="field-hint">'+esc(hint)+'</span>':'')+html+'</label>';}
+function inp(name,val,attrs){return '<input name="'+name+'" value="'+esc(val==null?'':val)+'" '+(attrs||'')+'>';}
+function ta(name,val,rows){return '<textarea name="'+name+'" rows="'+(rows||5)+'">'+esc(val||'')+'</textarea>';}
+function chk(name,label,on){return '<label class="check"><input type="checkbox" name="'+name+'"'+(on?' checked':'')+'>'+esc(label)+'</label>';}
+function editTools(kind,isNew,item){
+  return '<p class="form-error" id="editErr" role="alert"></p><p class="status" role="status" id="editStatus"></p><button class="primary" type="submit" id="saveBtn">'+(isNew?'Add':'Save changes')+'</button>'+
+   (isNew?'':'<div class="action-row"><a class="ghost" href="'+(kind==='prayers'?'#/p/'+esc(item.id):kind==='identity'?'#/identity/'+esc(item.id):'#/c/'+esc(item.id))+'">'+I('search')+'View</a>'+
+    (kind==='categories'?'<span></span>':'<a class="ghost" href="'+esc(mailto(item.title,kind==='identity'?identText(item):prayerText(item)))+'" target="_top">'+I('mail')+'Email</a>')+
+    '<button type="button" class="ghost danger" id="delBtn">Delete</button></div><div id="confirmBox"></div>');
+}
+function vEditPrayer(id){
+  var isNew=id==='new',p=isNew?{id:'',categoryId:(route()[3]||A.categories[0]&&A.categories[0].id),title:'',section:'',paragraphs:[],verse:null,moreVerses:'',audio:false,active:true,sort:''}:A.prayers.filter(function(x){return x.id===id;})[0];
+  if(!p)return '<div class="empty"><h2>Not found</h2><p>That prayer may have been deleted.</p></div>';
+  return '<form class="request-form" id="editForm" data-kind="prayers" data-orig="'+esc(isNew?'':p.id)+'"><h2 class="section-title">'+(isNew?'Add a prayer':'Edit prayer')+'</h2>'+
+   field('Title',inp('title',p.title,'maxlength="120" required'))+
+   field('Category','<select name="categoryId">'+A.categories.map(function(c){return '<option value="'+esc(c.id)+'"'+(c.id===p.categoryId?' selected':'')+'>'+esc(c.title)+'</option>';}).join('')+'</select>')+
+   field('Section',inp('section',p.section,'maxlength="60"'),'Optional heading inside the category, like “Trauma”.')+
+   field('Prayer text',ta('paragraphs',p.paragraphs.join('\n\n'),12),'Leave a blank line between paragraphs.')+
+   '<div class="grid2">'+field('Verse reference',inp('verseRef',p.verse?p.verse.reference:'','maxlength="80" placeholder="Psalm 56:3"'))+field('Sort order',inp('sort',p.sort,'type="number" step="1" placeholder="Lower shows first"'))+'</div>'+
+   field('Verse text',ta('verseText',p.verse?p.verse.text:'',3))+
+   field('More verses',ta('moreVerses',p.moreVerses,3),'Optional. One per line: Reference | verse text')+
+   field('Id',inp('id',p.id,'maxlength="60" pattern="[a-z0-9-]+" placeholder="made from the title"'),isNew?'Used in links and the recording file name. Leave blank to make one from the title.':'Changing this breaks saved favorites and the recording link.')+
+   chk('audio','Has a recording (site/audio/'+(p.id||'id')+'.mp3)',p.audio)+chk('active','Show on the site',p.active)+editTools('prayers',isNew,p)+'</form>';
+}
+function vAdminIdent(){
+  return '<div class="toolbar"><a class="primary" href="#/admin/ident/new">'+I('plus')+'Add statement</a><button type="button" class="ghost" id="printIdent">'+I('print')+'Print all</button></div><div class="stack">'+
+   A.identity.map(function(a){return '<a class="row-link" href="#/admin/ident/'+esc(a.id)+'"><h2>'+esc(a.title)+'</h2><p>'+esc(a.paragraphs[0]||'')+'</p><span class="badges">'+(a.active?'':badge('Hidden','off'))+(a.verse?badge(a.verse.reference):'')+'</span></a>';}).join('')+'</div>';
+}
+function vEditIdent(id){
+  var isNew=id==='new',a=isNew?{id:'',title:'',paragraphs:[],verse:null,audio:false,active:true,sort:''}:A.identity.filter(function(x){return x.id===id;})[0];
+  if(!a)return '<div class="empty"><h2>Not found</h2><p>That statement may have been deleted.</p></div>';
+  return '<form class="request-form" id="editForm" data-kind="identity" data-orig="'+esc(isNew?'':a.id)+'"><h2 class="section-title">'+(isNew?'Add a statement':'Edit statement')+'</h2>'+
+   field('Title',inp('title',a.title,'maxlength="120" placeholder="I am loved"'))+field('Text',ta('paragraphs',a.paragraphs.join('\n\n'),8),'Leave a blank line between paragraphs.')+
+   '<div class="grid2">'+field('Verse reference',inp('verseRef',a.verse?a.verse.reference:'','maxlength="80"'))+field('Sort order',inp('sort',a.sort,'type="number" step="1"'))+'</div>'+
+   field('Verse text',ta('verseText',a.verse?a.verse.text:'',3))+field('Id',inp('id',a.id,'maxlength="60" placeholder="made from the title"'))+
+   chk('audio','Has a recording',a.audio)+chk('active','Show on the site',a.active)+editTools('identity',isNew,a)+'</form>';
+}
+function vAdminCats(){
+  return '<div class="toolbar"><a class="primary" href="#/admin/category/new">'+I('plus')+'Add category</a></div><div class="stack">'+A.categories.map(function(c){var n=A.prayers.filter(function(p){return p.categoryId===c.id;}).length;
+    return '<a class="row-link" href="#/admin/category/'+esc(c.id)+'"><h2>'+esc(c.title)+'</h2><p>'+esc(c.description)+'</p><span class="badges">'+badge(n+(n===1?' prayer':' prayers'))+(c.active?'':badge('Hidden','off'))+'</span></a>';}).join('')+'</div>';
+}
+function vEditCat(id){
+  var isNew=id==='new',c=isNew?{id:'',title:'',description:'',icon:'check',noteLead:'',noteLinks:'',noteTail:'',active:true,sort:''}:aCat(id);
+  if(!c)return '<div class="empty"><h2>Not found</h2></div>';
+  return '<form class="request-form" id="editForm" data-kind="categories" data-orig="'+esc(isNew?'':c.id)+'"><h2 class="section-title">'+(isNew?'Add a category':'Edit category')+'</h2>'+
+   field('Title',inp('title',c.title,'maxlength="120"'))+field('Description',ta('description',c.description,2))+
+   '<div class="grid2">'+field('Icon','<select name="icon">'+A.icons.map(function(n){return '<option'+(n===c.icon?' selected':'')+'>'+n+'</option>';}).join('')+'</select>')+field('Sort order',inp('sort',c.sort,'type="number" step="1"'))+'</div>'+
+   field('Safety note',ta('noteLead',c.noteLead,2),'Optional. Shown in a box at the top of the category.')+
+   field('Note links',ta('noteLinks',c.noteLinks,2),'Optional. One per line: call 988 | tel:988')+field('Note ending',inp('noteTail',c.noteTail,'maxlength="100"'))+
+   field('Id',inp('id',c.id,'maxlength="60" placeholder="made from the title"'),'Used in links. Colors exist for the original ten Ids.')+
+   chk('active','Show on the site',c.active)+editTools('categories',isNew,c)+'</form>';
+}
+function reqMatch(q,f){return f==='all'||(f==='open'?q.status!=='Closed':q.status===f);}
+function vAdminReqs(f){
+  var list=A.requests.filter(function(q){return reqMatch(q,f);});
+  return '<form class="request-form"><label>Show<select id="reqFilter">'+[['open','Open (not closed)'],['all','All']].concat(A.statuses.map(function(s){return [s,s];})).map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===f?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></label></form>'+
+   '<div class="toolbar"><button type="button" class="ghost" id="printReqs"'+(list.length?'':' disabled')+'>'+I('print')+'Print list ('+list.length+')</button></div>'+
+   '<p class="hint">Requests are private. Share them only with the Altar Ministry team.</p><div class="stack">'+
+   (list.length?list.map(function(q){
+     return '<article class="req-card" data-id="'+esc(q.id)+'"><h2>'+esc(q.firstName+' '+q.lastName)+'</h2><p class="meta">'+esc(q.received)+'</p><span class="badges">'+badge(q.status,q.status==='New'?'new':'')+(q.callBack==='Yes'?badge('Call back requested'):'')+'</span>'+
+      '<p><a href="tel:'+esc(String(q.phone).replace(/[^\d+]/g,''))+'" target="_top">'+esc(q.phone)+'</a></p><p class="req-text">'+esc(q.request)+'</p>'+
+      '<form class="request-form" data-req="'+esc(q.id)+'"><div class="grid2">'+field('Status','<select name="status">'+A.statuses.map(function(s){return '<option'+(s===q.status?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select>')+field('Handled by',inp('handledBy',q.handledBy,'maxlength="80"'))+'</div>'+
+      field('Notes',ta('notes',q.notes,2))+'<button class="primary" type="submit">Update</button></form>'+
+      '<div class="action-row"><button type="button" class="ghost" data-act="email">'+I('mail')+'Email</button><button type="button" class="ghost" data-act="print">'+I('print')+'Print</button><button type="button" class="ghost danger" data-act="delete">Delete</button></div>'+
+      '<div class="slot"></div><p class="status" role="status"></p></article>';}).join(''):'<div class="empty"><h2>Nothing here</h2><p>No requests match this view.</p></div>')+'</div>';
+}
+function vAdminSettings(){
+  return '<form class="request-form" id="setForm"><h2 class="section-title">Settings</h2>'+A.settings.map(function(s){return field(s.key,inp(s.key,s.value,'maxlength="500"'),s.note);}).join('')+
+   field('New leader PIN',inp('AdminPin','','type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"'),'4–8 digits. Leave blank to keep the current PIN.')+
+   '<p class="form-error" id="setErr" role="alert"></p><p class="status" role="status" id="setStatus"></p><button class="primary" type="submit">Save settings</button></form>';
+}
+function reqPrintHtml(q){return '<div class="item"><h2>'+esc(q.firstName+' '+q.lastName)+'</h2><table><tr><th>Received</th><td>'+esc(q.received)+'</td></tr><tr><th>Phone</th><td>'+esc(q.phone)+'</td></tr><tr><th>Call back</th><td>'+esc(q.callBack)+'</td></tr><tr><th>Status</th><td>'+esc(q.status)+'</td></tr>'+(q.handledBy?'<tr><th>Handled by</th><td>'+esc(q.handledBy)+'</td></tr>':'')+'<tr><th>Request</th><td style="white-space:pre-wrap">'+esc(q.request)+'</td></tr>'+(q.notes?'<tr><th>Notes</th><td style="white-space:pre-wrap">'+esc(q.notes)+'</td></tr>':'')+'</table></div>';}
+function afterSave(r){A=r.data;if(r.pub){D=r.pub;drawBrand();}}
+function adminWire(r){
+  var tab=r[0]||'prayers';
+  $('signout').onclick=function(e){e.preventDefault();run('adminLogout',token);token='';A=null;sdel(TOKEN,true);location.hash='#/';};
+  if($('catFilter'))$('catFilter').onchange=function(){location.hash='#/admin/prayers'+(this.value?'/'+encodeURIComponent(this.value):'');};
+  if($('printPrayers'))$('printPrayers').onclick=function(){var f=r[1]||'';var cs=A.categories.filter(function(c){return !f||c.id===f;});
+    printDoc(f?aCat(f).title:'All prayers',cs.map(function(c){return '<h1 style="margin-top:24px">'+esc(c.title)+'</h1>'+A.prayers.filter(function(p){return p.categoryId===c.id&&p.active;}).map(function(p){return printItemHtml(p);}).join('');}).join(''));};
+  if($('printIdent'))$('printIdent').onclick=function(){printDoc('Who God says I am','<h1>Who God says I am</h1>'+A.identity.filter(function(a){return a.active;}).map(function(a){return printItemHtml(a);}).join(''));};
+  var ef=$('editForm');
+  if(ef){
+    var kind=ef.getAttribute('data-kind'),orig=ef.getAttribute('data-orig');
+    ef.onsubmit=function(e){e.preventDefault();var err=$('editErr'),b=$('saveBtn');err.textContent='';b.disabled=true;
+      var o={};[].forEach.call(ef.elements,function(el){if(!el.name)return;o[el.name]=el.type==='checkbox'?el.checked:el.value;});
+      run('adminSave',token,kind,o,orig).then(function(res){afterSave(res);var to={prayers:'prayer',identity:'ident',categories:'category'}[kind];
+        if(location.hash!=='#/admin/'+to+'/'+res.id)location.hash='#/admin/'+to+'/'+encodeURIComponent(res.id);else render();
+        setTimeout(function(){status($('editStatus'),orig?'Saved. The site is updated.':'Added. The site is updated.');},30);},
+       function(e){b.disabled=false;var m=adminFail(e);if(m)err.textContent=m;});};
+    if($('delBtn'))$('delBtn').onclick=function(){
+      $('confirmBox').innerHTML='<div class="confirm"><strong>Delete this for good?</strong><span>To keep it but hide it from the site, uncheck “Show on the site” instead.</span><div class="action-row two"><button type="button" class="ghost" id="noDel">Keep it</button><button type="button" class="primary" id="yesDel">Delete</button></div></div>';
+      $('noDel').onclick=function(){$('confirmBox').innerHTML='';};
+      $('yesDel').onclick=function(){run('adminDelete',token,kind,orig).then(function(res){afterSave(res);location.hash='#/admin/'+kind;},function(e){var m=adminFail(e);if(m){$('confirmBox').innerHTML='';$('editErr').textContent=m;}});};
+    };
+  }
+  if($('reqFilter'))$('reqFilter').onchange=function(){location.hash='#/admin/requests/'+encodeURIComponent(this.value);};
+  if($('printReqs'))$('printReqs').onclick=function(){var f=r[1]||'open',list=A.requests.filter(function(q){return reqMatch(q,f);});printDoc('Prayer requests','<h1>Prayer requests</h1><p class="meta">'+esc(list.length+' request'+(list.length===1?'':'s')+' · printed '+new Date().toLocaleString())+' · Confidential</p>'+list.map(reqPrintHtml).join(''));};
+  [].forEach.call(document.querySelectorAll('.req-card'),function(card){
+    var id=card.getAttribute('data-id'),q=A.requests.filter(function(x){return x.id===id;})[0],st=card.querySelector('.status'),slot=card.querySelector('.slot');
+    card.querySelector('form[data-req]').onsubmit=function(e){e.preventDefault();var f=this,b=f.querySelector('button');b.disabled=true;
+      run('adminUpdateRequest',token,id,{status:f.status.value,handledBy:f.handledBy.value,notes:f.notes.value}).then(function(res){A=res.data;render();},function(e){b.disabled=false;var m=adminFail(e);if(m)status(st,m);});};
+    card.querySelector('[data-act=print]').onclick=function(){printDoc('Prayer request — '+q.firstName+' '+q.lastName,'<h1>Prayer request</h1><p class="meta">Confidential</p>'+reqPrintHtml(q));};
+    card.querySelector('[data-act=email]').onclick=function(){
+      slot.innerHTML='<form class="request-form">'+field('Send to',inp('to','','type="email" multiple placeholder="name@example.com" autocomplete="email"'),'Separate several addresses with commas.')+field('Message',ta('msg','',2))+'<div class="action-row two"><button type="button" class="ghost" data-x>Cancel</button><button type="submit" class="primary">Send email</button></div></form>';
+      var f=slot.querySelector('form');f.to.focus();f.querySelector('[data-x]').onclick=function(){slot.innerHTML='';};
+      f.onsubmit=function(e){e.preventDefault();var b=f.querySelector('[type=submit]');b.disabled=true;
+        run('adminEmailRequest',token,id,f.to.value,f.msg.value).then(function(){slot.innerHTML='';status(st,'Email sent.');},function(e){b.disabled=false;var m=adminFail(e);if(m)status(st,m);});};
+    };
+    card.querySelector('[data-act=delete]').onclick=function(){
+      slot.innerHTML='<div class="confirm"><strong>Delete this request for good?</strong><div class="action-row two"><button type="button" class="ghost" data-x>Keep it</button><button type="button" class="primary" data-y>Delete</button></div></div>';
+      slot.querySelector('[data-x]').onclick=function(){slot.innerHTML='';};
+      slot.querySelector('[data-y]').onclick=function(){run('adminDelete',token,'requests',id).then(function(res){A=res.data;render();},function(e){var m=adminFail(e);if(m)status(st,m);});};
+    };
+  });
+  var sf=$('setForm');
+  if(sf)sf.onsubmit=function(e){e.preventDefault();var o={};[].forEach.call(sf.elements,function(el){if(el.name)o[el.name]=el.value;});$('setErr').textContent='';
+    run('adminSaveSettings',token,o).then(function(res){afterSave(res);render();setTimeout(function(){status($('setStatus'),'Settings saved.');},30);},function(e){var m=adminFail(e);if(m)$('setErr').textContent=m;});};
+}
+
+/* ---------- boot (honours deep links passed through the wrapper) ---------- */
+function boot(data){
+  D=data;drawBrand();updateDot();
+  if(google.script.url){google.script.url.getLocation(function(loc){var h=loc&&loc.hash;if(h&&(!location.hash||location.hash==='#'))location.hash=(h.charAt(0)==='/'?'#':'#/')+h.replace(/^#/,'');render();});}
+  else render();
+}
+run('getAppData').then(boot,function(e){main.innerHTML='<div class="page"><div class="empty"><h2>Prayers couldn’t load</h2><p>Please refresh. '+esc(e&&e.message)+'</p></div></div>';});
+})();
+</script>
