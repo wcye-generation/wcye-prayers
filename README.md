@@ -1,0 +1,50 @@
+# Grace Prayers (WCYE)
+
+Short prayers for real days, for World Changers Youth Experience. Live at **prayers.wcye.org**.
+
+This rebuilds grace-prayers.pages.dev with the same look, and moves the content into a Google Sheet that leaders can manage from inside the app. It follows the same pattern as the Songs, Snacks and Sign-In apps:
+
+- **Google Sheet + Apps Script** (owned by worldchangers.ye@gmail.com) is the backend. The Sheet holds prayers, categories, "Who God says I am" statements, settings and prayer requests.
+- **This repo** is the wrapper. It deploys to Azure Static Web Apps, embeds the Apps Script web app, and hosts the narration MP3s and header logos.
+
+```
+apps-script/   Code.gs, Seed.gs, Index.html, Styles.html, App.html, appsscript.json   (mirror of the Apps Script project)
+data/          prayers-seed.json   (starter content: 10 categories, 35 prayers, 16 identity statements)
+site/          Azure Static Web App root: index.html wrapper, audio/, logos, staticwebapp.config.json
+scripts/       Get-PrayerAudio.ps1 / get-prayer-audio.sh   (download the MP3s and logos from the original site)
+.github/       Azure SWA deploy workflow
+```
+
+## What people can do
+
+- **Everyone:** prayer of the day, browse by topic, search, read aloud (recorded voice, or the device voice), save favorites on their phone, share, copy, **email** and **print** any prayer or statement, light/dark mode, and send a prayer request.
+- **Leaders** (Leader sign-in link at the bottom of the home page, or `/#/admin`, with the PIN):
+  - **Add, edit, hide or delete** prayers, "Who God says I am" statements and categories. Changes show on the site right away.
+  - **Requests:** see new requests, update status (New, Praying, Called back, Closed), record who handled it and notes, **email** a request to a team member, **print** one request or the whole list, and delete.
+  - **Settings:** request inbox, team name, title, tagline, logo and audio addresses, and the leader PIN.
+
+## Apps Script project
+
+- Project: **Grace Prayers (WCYE)** in worldchangers.ye@gmail.com. It's a standalone project that opens the Sheet by `SHEET_ID` at the top of `Code.gs`.
+- `setup()` (run once) creates the tabs, loads the starter content, and generates a 6-digit leader PIN in the Settings tab (`AdminPin`). Re-running it only fills empty tabs.
+- Deploy as **Web app**: execute as **Me**, access **Anyone**. After changing code, use **Deploy → Manage deployments → Edit → New version** so the same URL keeps working.
+- Content edited directly in the Sheet shows on the site within about a minute. Edits made in the leader tools show immediately.
+
+## Wrapper and Azure
+
+1. Put the Apps Script `/exec` URL into `site/index.html` (`APPS_SCRIPT_URL`).
+2. Run `pwsh ./scripts/Get-PrayerAudio.ps1` (or the `.sh`) to download the 35 narration MP3s (~13 MB) into `site/audio` and the two logos into `site/`, then commit them. Until then, read-aloud uses the device voice and the header shows the small mark.
+3. Create an Azure Static Web App (Free) linked to this repo, app location `/site`, no build. If Azure adds its own workflow file, delete `.github/workflows/azure-static-web-apps.yml`. Otherwise add the deployment token as the repo secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
+4. In Azure DNS for wcye.org, add CNAME `prayers` pointing to the SWA hostname, then add `prayers.wcye.org` as a custom domain.
+
+## Sheet tabs
+
+| Tab | Notes |
+|---|---|
+| Prayers | Paragraphs separated by a blank line. **Section** adds a heading inside a category (the Mental Health "Trauma" group). **More Verses**: one per line, `Reference \| text`. **Has Audio** = TRUE only if `site/audio/<Id>.mp3` exists. **Active** = FALSE hides it. |
+| Identity | "Who God says I am" statements. No recordings, so the device voice reads them. |
+| Categories | Icons: home, wind, cloud, level, refresh, users, heart, book, shield, check. Colors exist for the original ten Ids. **Note Links**: `call 988 \| tel:988`. |
+| Requests | Private. Share the Sheet only with people who should see requests. |
+| Settings | `RequestEmail` is where new requests are emailed. `AdminPin` is the leader PIN and is never sent to the public page. |
+
+Verse text is the World English Bible (public domain), the same as the original. The prayer of the day uses the same daily pick as the original site.
