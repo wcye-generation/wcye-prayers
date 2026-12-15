@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<?!= include('Styles'); ?>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="#/" id="brand" aria-label="Home"></a>
+    <a class="icon-btn" href="#/search" id="nav-search" aria-label="Search prayers"></a>
+    <a class="icon-btn" href="#/favorites" id="nav-favs" aria-label="Favorites"></a>
+    <button type="button" class="icon-btn" id="themeBtn"></button>
+  </header>
+  <main id="content"><div class="page"><p class="lede">Loading prayers…</p></div></main>
+</div>
+<div id="printArea"></div>
+<?!= include('App'); ?>
+</body>
+</html>
