@@ -1,6 +1,6 @@
 # Grace Prayers (WCYE)
 
-Short prayers for real days, for World Changers Youth Experience. Live at **prayers.wcye.org**.
+Short prayers for real days, for World Changers Youth Experience. Live at **prayer.wcye.org**.
 
 This rebuilds grace-prayers.pages.dev with the same look, and moves the content into a Google Sheet that leaders can manage from inside the app. It follows the same pattern as the Songs, Snacks and Sign-In apps:
 
@@ -35,7 +35,7 @@ scripts/       Get-PrayerAudio.ps1 / get-prayer-audio.sh   (download the MP3s an
 1. Put the Apps Script `/exec` URL into `site/index.html` (`APPS_SCRIPT_URL`).
 2. Run `pwsh ./scripts/Get-PrayerAudio.ps1` (or the `.sh`) to download the 35 narration MP3s (~13 MB) into `site/audio` and the two logos into `site/`, then commit them. Until then, read-aloud uses the device voice and the header shows the small mark.
 3. Create an Azure Static Web App (Free) linked to this repo, app location `/site`, no build. If Azure adds its own workflow file, delete `.github/workflows/azure-static-web-apps.yml`. Otherwise add the deployment token as the repo secret `AZURE_STATIC_WEB_APPS_API_TOKEN`.
-4. In Azure DNS for wcye.org, add CNAME `prayers` pointing to the SWA hostname, then add `prayers.wcye.org` as a custom domain.
+4. In Azure DNS for wcye.org, add CNAME `prayers` pointing to the SWA hostname, then add `prayer.wcye.org` as a custom domain.
 
 ## Sheet tabs
 
