@@ -8,8 +8,10 @@ This rebuilds grace-prayers.pages.dev with the same look, and moves the content 
 - **This repo** is the wrapper. It deploys to Azure Static Web Apps, embeds the Apps Script web app, and hosts the narration MP3s and header logos.
 
 ```
-apps-script/   Code.gs, Seed.gs, Index.html, Styles.html, App.html, appsscript.json   (mirror of the Apps Script project)
-data/          prayers-seed.json   (starter content: 10 categories, 35 prayers, 16 identity statements)
+apps-script/   Code.gs, Seed.gs, ScriptureSeed.gs, Index.html, Styles.html, App.html, appsscript.json   (mirror of the Apps Script project)
+data/          prayers-seed.json            (starter content: 10 categories, 35 prayers, 16 identity statements)
+               scriptures-seed.json         (CDM Prayer Center scripture list: 21 topics, 138 scriptures, WEB text)
+               scripture-changes.md         (corrections made when importing the CDM list)
 site/          Azure Static Web App root: index.html wrapper, audio/, logos, staticwebapp.config.json
 scripts/       Get-PrayerAudio.ps1 / get-prayer-audio.sh   (download the MP3s and logos from the original site)
 .github/       Azure SWA deploy workflow
@@ -17,15 +19,16 @@ scripts/       Get-PrayerAudio.ps1 / get-prayer-audio.sh   (download the MP3s an
 
 ## What people can do
 
-- **Everyone:** prayer of the day, browse by topic, search, read aloud (recorded voice, or the device voice), save favorites on their phone, share, copy, **email** and **print** any prayer or statement, light/dark mode, and send a prayer request.
+- **Everyone:** prayer of the day, browse by topic, **Scriptures by topic** (the CDM Prayer Center list), search, read aloud (recorded voice, or the device voice), save favorites on their phone, share, copy, **email** and **print** any prayer or statement, light/dark mode, and send a prayer request.
 - **Leaders** (Leader sign-in link at the bottom of the home page, or `/#/admin`, with the PIN):
-  - **Add, edit, hide or delete** prayers, "Who God says I am" statements and categories. Changes show on the site right away.
+  - **Add, edit, hide or delete** prayers, "Who God says I am" statements, categories, scriptures and scripture topics. Changes show on the site right away.
   - **Requests:** see new requests, update status (New, Praying, Called back, Closed), record who handled it and notes, **email** a request to a team member, **print** one request or the whole list, and delete.
   - **Settings:** request inbox, team name, title, tagline, logo and audio addresses, and the leader PIN.
 
 ## Apps Script project
 
 - Project: **Grace Prayers (WCYE)** in worldchangers.ye@gmail.com. It's a standalone project that opens the Sheet by `SHEET_ID` at the top of `Code.gs`.
+- `setupScriptures()` adds the Scripture Topics and Scriptures tabs and loads the CDM list (only fills empty tabs).
 - `setup()` (run once) creates the tabs, loads the starter content, and generates a 6-digit leader PIN in the Settings tab (`AdminPin`). Re-running it only fills empty tabs.
 - Deploy as **Web app**: execute as **Me**, access **Anyone**. After changing code, use **Deploy → Manage deployments → Edit → New version** so the same URL keeps working.
 - Content edited directly in the Sheet shows on the site within about a minute. Edits made in the leader tools show immediately.
@@ -45,6 +48,7 @@ scripts/       Get-PrayerAudio.ps1 / get-prayer-audio.sh   (download the MP3s an
 | Identity | "Who God says I am" statements. No recordings, so the device voice reads them. |
 | Categories | Icons: home, wind, cloud, level, refresh, users, heart, book, shield, check. Colors exist for the original ten Ids. **Note Links**: `call 988 \| tel:988`. |
 | Requests | Private. Share the Sheet only with people who should see requests. |
+| Scripture Topics / Scriptures | From the CDM Prayer Center Training Guide (Sept 2026). One row per scripture: Topic Id, Reference, Summary, Verse Text (WEB). See `data/scripture-changes.md` for corrections. |
 | Settings | `RequestEmail` is where new requests are emailed. `AdminPin` is the leader PIN and is never sent to the public page. |
 
 Verse text is the World English Bible (public domain), the same as the original. The prayer of the day uses the same daily pick as the original site.
