@@ -104,7 +104,8 @@ function render(){
 
 /* ---------- shared pieces ---------- */
 function back(to,label){return '<a class="back-link" href="'+to+'">'+I('back')+esc(label)+'</a>';}
-function verseHtml(v){var s=D.settings;return '<figure class="verse"><blockquote>'+esc(v.text)+'</blockquote><figcaption><cite>'+esc(v.reference)+'</cite>'+(s.translationAbbr?'<span class="translation">'+esc(s.translationAbbr)+'<span class="visually-hidden">, '+esc(s.translationName)+'</span></span>':'')+'</figcaption></figure>';}
+function verseHtml(v){var s=D.settings;return '<figure class="verse"><blockquote>'+esc(v.text)+'</blockquote><figcaption><cite>'+esc(v.reference)+'</cite>'+(s.translationAbbr?'<span class="translation">'+esc(s.translationAbbr)+'<span class="visually-hidden">, '+esc(s.translationName)+'</span></span>':'')+'</figcaption>'+tlinks(v.reference)+'</figure>';}
+function tlinks(ref){var t=D.settings.translationLinks||[];if(!t.length||!ref)return '';return '<p class="tlinks"><span>Read in</span>'+t.map(function(c){return '<a href="https://www.biblegateway.com/passage/?search='+encodeURIComponent(ref)+'&amp;version='+encodeURIComponent(c)+'" target="_blank" rel="noopener" aria-label="Read '+esc(ref)+' in '+esc(c)+' on Bible Gateway">'+esc(c)+'</a>';}).join('')+'</p>';}
 function noteHtml(n){if(!n)return '';var lead=String(n.lead||'');var links=(n.links||[]).map(function(l,i){return '<span>'+(i>0?' or ':'')+'<a href="'+esc(l.href)+'" target="_top">'+esc(l.label)+'</a></span>';}).join('');if(links&&lead&&!/\s$/.test(lead))lead+=' ';return '<p class="note">'+esc(lead)+links+esc(n.tail||'')+'</p>';}
 function rowLink(href,title,snip,kicker){return '<a class="row-link" href="'+href+'">'+(kicker?'<p class="kicker">'+esc(kicker)+'</p>':'')+'<h2>'+esc(title)+'</h2>'+(snip?'<p>'+esc(snip)+'</p>':'')+'</a>';}
 function snippet(t){t=String(t||'').replace(/\s+/g,' ').trim();return t.length<=140?t:t.slice(0,137).replace(/\s+$/,'')+'…';}
