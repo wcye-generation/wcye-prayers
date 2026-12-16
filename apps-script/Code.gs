@@ -38,6 +38,7 @@ const DEFAULT_SETTINGS = [
   ['LogoDarkUrl', 'https://prayer.wcye.org/logo-cream.png', 'Header logo in dark mode'],
   ['TranslationAbbr', 'WEB', 'Bible translation shown under each verse'],
   ['TranslationName', 'World English Bible', ''],
+  ['TranslationLinks', 'NLT, AMP, EASY', 'Other translations shown as buttons under each verse; each opens that passage on Bible Gateway. Use Bible Gateway codes (NLT, AMP, EASY, ERV, NKJV, KJV, MSG). Leave blank for none.'],
   ['PublicUrl', 'https://prayer.wcye.org/', 'Address used in share, copy and email links'],
   ['AdminPin', '', 'PIN for the leader area at /#/admin (4–8 digits). Never sent to the public page.']
 ];
@@ -79,6 +80,7 @@ function buildPublicData_() {
       logoDark: String(s.LogoDarkUrl || '').trim(),
       translationAbbr: s.TranslationAbbr || '',
       translationName: s.TranslationName || '',
+      translationLinks: String(s.TranslationLinks === undefined ? 'NLT, AMP, EASY' : s.TranslationLinks).split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(x => /^[A-Z0-9-]{2,12}$/.test(x)).slice(0, 8),
       publicUrl: String(s.PublicUrl || '').trim()
     },
     categories: readCategories_().filter(c => c.active).map(stripAdmin_),
@@ -281,7 +283,7 @@ function adminSaveSettings(token, values) {
 
 function adminData_() {
   const s = getSettings_();
-  const settings = DEFAULT_SETTINGS.filter(d => d[0] !== 'AdminPin').map(d => ({ key: d[0], value: s[d[0]] == null ? '' : String(s[d[0]]), note: d[2] }));
+  const settings = DEFAULT_SETTINGS.filter(d => d[0] !== 'AdminPin').map(d => ({ key: d[0], value: s[d[0]] == null ? String(d[1]) : String(s[d[0]]), note: d[2] }));
   return {
     settings: settings,
     statuses: REQUEST_STATUSES,
