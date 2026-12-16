@@ -25,6 +25,7 @@ var P={
  mail:'<rect x="4" y="6" width="16" height="12" rx="2"/><path d="m4.8 7.2 7.2 5.6 7.2-5.6"/>',
  print:'<path d="M7 9V4.5h10V9"/><rect x="4" y="9" width="16" height="7" rx="1.8"/><path d="M7 14h10v5.5H7z"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
+ scripture:'<path d="M6 4.5h9.5A2.5 2.5 0 0 1 18 7v12.5H8A2 2 0 0 1 6 17.5z"/><path d="M6 17.5A2 2 0 0 1 8 15.5h10"/><path d="M11.5 7.5v5M9.5 9.5h4"/>',
  lock:'<rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'
 };
 function I(n){return '<svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||P.check)+'</g></svg>';}
@@ -47,6 +48,12 @@ var D=null, A=null, token=sget(TOKEN,true)||'', main=$('content');
 function cat(id){return D.categories.filter(function(c){return c.id===id;})[0];}
 function prayer(id){return D.prayers.filter(function(p){return p.id===id;})[0];}
 function verses(p){return (p.verse?[p.verse]:[]).concat(p.verses||[]);}
+function topics(){return D.scriptureTopics||[];}
+function topic(id){return topics().filter(function(t){return t.id===id;})[0];}
+function scrip(id){return (D.scriptures||[]).filter(function(x){return x.id===id;})[0];}
+function topicScrips(id){return (D.scriptures||[]).filter(function(x){return x.topicId===id;});}
+/* a scripture shaped like a prayer, so read aloud, print and share work the same way */
+function asItem(x){return {id:x.id,title:x.reference,paragraphs:x.summary?[x.summary]:[],verse:{reference:x.reference,text:x.text},verses:[],audio:false};}
 
 /* ---------- theme & header ---------- */
 function theme(){return document.documentElement.getAttribute('data-theme')||'light';}
@@ -83,6 +90,9 @@ function render(){
   if(v==='c'&&cat(r[1]))html=vCategory(cat(r[1]));
   else if(v==='p'&&prayer(r[1]))html=vPrayer(prayer(r[1]));
   else if(v==='identity')html=vIdentity();
+  else if(v==='scriptures')html=vScriptures();
+  else if(v==='st'&&topic(r[1]))html=vTopic(topic(r[1]));
+  else if(v==='s'&&scrip(r[1]))html=vScripture(scrip(r[1]));
   else if(v==='search'){html=vSearch();$('nav-search').setAttribute('aria-current','page');}
   else if(v==='favorites'){html=vFavs();$('nav-favs').setAttribute('aria-current','page');}
   else if(v==='request')html=vRequest();
@@ -103,6 +113,9 @@ function prayerUrl(p){return base()?base()+'#/p/'+encodeURIComponent(p.id):'';}
 function versesText(vs){var out=[];vs.forEach(function(v){out.push(v.text,v.reference+(D.settings.translationAbbr?' ('+D.settings.translationAbbr+')':''),'');});return out;}
 function prayerText(p){return [p.title,''].concat(p.paragraphs,[''],versesText(verses(p)),[D.settings.appTitle,prayerUrl(p)]).join('\n').replace(/\n+$/,'');}
 function identText(p){return [p.title,''].concat(p.paragraphs,[''],versesText(p.verse?[p.verse]:[]),[D.settings.appTitle,base()?base()+'#/identity':'']).join('\n').replace(/\n+$/,'');}
+function scripUrl(x){return base()?base()+'#/s/'+encodeURIComponent(x.id):'';}
+function scripText(x){var t=topic(x.topicId);return [x.reference+(x.summary?' — '+x.summary:''),'',x.text,x.reference+(D.settings.translationAbbr?' ('+D.settings.translationAbbr+')':''),'',(t?t.title+' · ':'')+D.settings.appTitle,scripUrl(x)].join('\n').replace(/\n+$/,'');}
+function scripPrintHtml(x,kicker){return '<div class="item">'+(kicker?'<p class="meta">'+esc(kicker)+'</p>':'')+'<h2>'+esc(x.reference)+'</h2>'+(x.summary?'<p><em>'+esc(x.summary)+'</em></p>':'')+'<blockquote>'+esc(x.text)+'</blockquote><cite>'+esc(x.reference)+(D.settings.translationAbbr?' ('+esc(D.settings.translationAbbr)+')':'')+'</cite></div>';}
 function mailto(subject,body){return 'mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);}
 function today(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
 function daily(){ // same pick as the original site (FNV-1a hash of the date)
@@ -161,6 +174,7 @@ function vHome(){
   return '<div class="page">'+(s.tagline?'<p class="tagline">'+esc(s.tagline)+'</p>':'')+
    (d?'<a class="day" href="#/p/'+esc(d.id)+'"><p class="kicker">Prayer of the day</p><p class="meta">'+esc(today().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+'</p><h2>'+esc(d.title)+'</h2>'+(c?'<p>'+esc(c.title)+'</p>':'')+'<p class="clamp">'+esc(d.paragraphs[0]||'')+'</p><span class="text-action">Pray this</span></a>':'')+
    (D.identity.length?'<a class="identity-link" href="#/identity"><span class="tone tone-in-christ">'+I('shield')+'</span><span class="identity-copy"><strong>Who God says I am</strong><span>Loved, righteous, and free. Not a grade you earn.</span></span></a>':'')+
+   (topics().length?'<a class="identity-link" href="#/scriptures"><span class="tone tone-school">'+I('scripture')+'</span><span class="identity-copy"><strong>Scriptures by topic</strong><span>Verses to stand on for what you’re facing.</span></span></a>':'')+
    '<a class="request-link" href="#/request"><strong>Need special prayer?</strong><span>Send a prayer request to the '+esc(s.teamName)+'.</span></a>'+
    '<h2 class="section-title">Pray about</h2><div class="tiles">'+tiles+'</div>'+
    '<div class="footer"><a class="leader" href="#/admin">Leader sign-in</a></div></div>';
@@ -188,10 +202,34 @@ function vIdentity(){
       '<div class="action-row"><button type="button" class="ghost" data-copy="'+esc(a.id)+'">'+I('copy')+'Copy</button><a class="ghost" href="'+esc(mailto(a.title,identText(a)))+'" target="_top">'+I('mail')+'Email</a><button type="button" class="ghost" data-print="'+esc(a.id)+'">'+I('print')+'Print</button></div><p class="status" role="status"></p></article>';
    }).join('')+'</div></div>';
 }
+function vScriptures(){
+  var ts=topics().slice().sort(function(a,b){return a.title.localeCompare(b.title,'en',{sensitivity:'base'});});
+  return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">Scriptures by topic</h1><p class="lede">Pick what you’re facing. Pray two of these scriptures, and say them out loud a few times a day until you see your breakthrough.</p>'+
+   '<div class="stack">'+ts.map(function(t){var n=topicScrips(t.id).length;return rowLink('#/st/'+esc(t.id),t.title,t.description||(n+(n===1?' scripture':' scriptures')));}).join('')+'</div></div>';
+}
+function vTopic(t){
+  var xs=topicScrips(t.id);
+  return '<div class="page">'+back('#/scriptures','Scriptures')+'<h1 class="prayer-title" tabindex="-1">'+esc(t.title)+'</h1>'+(t.description?'<p class="lede">'+esc(t.description)+'</p>':'')+
+   (xs.length?'<div class="action-row two"><button type="button" class="ghost" id="printTopic">'+I('print')+'Print all</button><a class="ghost" href="'+esc(mailto(t.title+' — scriptures',xs.map(scripText).join('\n\n———\n\n')))+'" target="_top">'+I('mail')+'Email all</a></div>':'')+
+   '<div class="stack">'+(xs.map(function(x){return rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text));}).join('')||'<div class="empty"><h2>No scriptures yet</h2><p>Check back soon.</p></div>')+'</div></div>';
+}
+function vScripture(x){
+  var t=topic(x.topicId),saved=favs().indexOf('s:'+x.id)>=0;
+  return '<article class="page">'+back(t?'#/st/'+esc(t.id):'#/scriptures',t?t.title:'Scriptures')+'<h1 class="prayer-title" tabindex="-1">'+esc(x.reference)+'</h1>'+
+   (x.summary?'<p class="lede">'+esc(x.summary)+'</p>':'')+
+   '<div class="verses">'+verseHtml({reference:x.reference,text:x.text})+'</div>'+
+   '<div class="actions">'+(canSpeak()?'<button type="button" class="primary" id="readBtn" aria-pressed="false">'+I('speaker')+'Read it to me</button>':'<p class="hint">Read aloud isn’t available in this browser. You can still read the scripture here.</p>')+
+   '<div class="action-row"><button type="button" class="ghost" id="favBtn" aria-pressed="'+saved+'">'+I('heart')+(saved?'Saved':'Save')+'</button><button type="button" class="ghost" id="shareBtn">'+I('share')+'Share</button><button type="button" class="ghost" id="copyBtn">'+I('copy')+'Copy</button></div>'+
+   '<div class="action-row two"><a class="ghost" href="'+esc(mailto(x.reference,scripText(x)))+'" target="_top">'+I('mail')+'Email</a><button type="button" class="ghost" id="printBtn">'+I('print')+'Print</button></div>'+
+   '<p class="status" role="status" id="status"></p></div></article>';
+}
 function vSearch(){return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">Search</h1><form class="search-form" role="search" id="sform"><label class="visually-hidden" for="prayer-search">Search prayers and verses</label><input id="prayer-search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search prayers and verses"></form><div id="results"><p class="lede">Try a word like peace, test, friends, or forgiven.</p></div></div>';}
 function vFavs(){
-  var ps=favs().map(prayer).filter(Boolean);
-  return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">Favorites</h1>'+(ps.length?'<div class="stack">'+ps.map(function(p){var c=cat(p.categoryId);return rowLink('#/p/'+esc(p.id),p.title,p.paragraphs[0],c?c.title:'');}).join('')+'</div>':'<div class="empty"><h2>Nothing saved yet</h2><p>Tap the heart on a prayer and it stays on this phone. It is not uploaded anywhere.</p></div>')+'</div>';
+  var rows=favs().map(function(k){
+    if(k.indexOf('s:')===0){var x=scrip(k.slice(2));if(!x)return '';var t=topic(x.topicId);return rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text),t?t.title:'Scripture');}
+    var p=prayer(k);if(!p)return '';var c=cat(p.categoryId);return rowLink('#/p/'+esc(p.id),p.title,p.paragraphs[0],c?c.title:'');
+  }).filter(Boolean);
+  return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">Favorites</h1>'+(rows.length?'<div class="stack">'+rows.join('')+'</div>':'<div class="empty"><h2>Nothing saved yet</h2><p>Tap the heart on a prayer or scripture and it stays on this phone. It is not uploaded anywhere.</p></div>')+'</div>';
 }
 function vRequest(){
   var t=esc(D.settings.teamName);
@@ -218,6 +256,19 @@ function wire(v,id){
     };
     $('printBtn').onclick=function(){var c=cat(p.categoryId);printDoc(p.title,printItemHtml(p,c?c.title:''));};
   }
+  if(v==='s'){
+    var x=scrip(id),it=asItem(x),st2=$('status'),tp=topic(x.topicId);
+    if($('readBtn'))$('readBtn').onclick=function(){toggleRead(it,this);};
+    $('favBtn').onclick=function(){var on=toggleFav('s:'+x.id);this.setAttribute('aria-pressed',on);this.innerHTML=I('heart')+(on?'Saved':'Save');status(st2,on?'Saved on this phone.':'Removed from this phone.');};
+    $('copyBtn').onclick=function(){copyText(scripText(x)).then(function(ok){status(st2,ok?'Copied.':'Couldn’t copy the scripture.');});};
+    $('shareBtn').onclick=function(){
+      var t=scripText(x);
+      if(navigator.share){navigator.share({title:x.reference,text:t}).then(function(){status(st2,'Shared.');},function(e){if(e&&e.name==='AbortError')return;copyText(t).then(function(ok){status(st2,ok?'Sharing isn’t available here, so the scripture was copied.':'Couldn’t copy the scripture.');});});}
+      else copyText(t).then(function(ok){status(st2,ok?'Sharing isn’t available here, so the scripture was copied.':'Couldn’t copy the scripture.');});
+    };
+    $('printBtn').onclick=function(){printDoc(x.reference,scripPrintHtml(x,tp?tp.title:'Scripture'));};
+  }
+  if(v==='st'&&$('printTopic')){var tt=topic(id);$('printTopic').onclick=function(){printDoc(tt.title+' — scriptures','<h1>'+esc(tt.title)+'</h1><p class="meta">Scriptures by topic · World English Bible</p>'+topicScrips(tt.id).map(function(x){return scripPrintHtml(x);}).join(''));};}
   if(v==='identity'){
     [].forEach.call(document.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){var a=D.identity.filter(function(x){return x.id===b.getAttribute('data-copy');})[0];var st=b.closest('article').querySelector('.status');copyText(identText(a)).then(function(ok){status(st,ok?'Copied.':'Couldn’t copy.');});};});
     [].forEach.call(document.querySelectorAll('[data-print]'),function(b){b.onclick=function(){var a=D.identity.filter(function(x){return x.id===b.getAttribute('data-print');})[0];printDoc(a.title,printItemHtml(a,'Who God says I am'));};});
@@ -232,6 +283,7 @@ function doSearch(q){
   var hits=[];
   D.prayers.forEach(function(p){var c=cat(p.categoryId);var hay=[p.title].concat(p.paragraphs,verses(p).map(function(v){return v.reference+' '+v.text;}),[c?c.title:'']).join('\n').toLowerCase();if(words.every(function(w){return hay.indexOf(w)>=0;}))hits.push(rowLink('#/p/'+esc(p.id),p.title,snippet(p.paragraphs[0]),c?c.title:'Prayer'));});
   D.identity.forEach(function(a){var hay=[a.title].concat(a.paragraphs,a.verse?[a.verse.reference,a.verse.text]:[],['who god says i am']).join('\n').toLowerCase();if(words.every(function(w){return hay.indexOf(w)>=0;}))hits.push(rowLink('#/identity/'+esc(a.id),a.title,snippet(a.paragraphs[0]),'Who God says I am'));});
+  (D.scriptures||[]).forEach(function(x){var t=topic(x.topicId);var hay=[x.reference,x.summary,x.text,t?t.title:'','scripture'].join('\n').toLowerCase();if(words.every(function(w){return hay.indexOf(w)>=0;}))hits.push(rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text),'Scripture · '+(t?t.title:'')));});
   r.innerHTML=hits.length?'<p class="results-label" role="status">'+(hits.length===1?'1 result':hits.length+' results')+'</p><div class="stack">'+hits.join('')+'</div>':'<p class="lede" role="status">Nothing matches that yet.</p>';
 }
 function wireRequest(){
@@ -255,7 +307,7 @@ function wireRequest(){
 }
 
 /* =================== Leader area =================== */
-var TABS=[['prayers','Prayers'],['identity','Who God says I am'],['categories','Categories'],['requests','Requests'],['settings','Settings']];
+var TABS=[['prayers','Prayers'],['identity','Who God says I am'],['categories','Categories'],['scriptures','Scriptures'],['stopics','Scripture topics'],['requests','Requests'],['settings','Settings']];
 function adminFail(e){
   if(e&&/SIGNED_OUT/.test(e.message||e)){token='';sdel(TOKEN,true);A=null;location.hash='#/admin';render();return '';}
   return (e&&e.message)||String(e);
@@ -267,6 +319,10 @@ function adminRender(r){
   if(tab==='prayer')html=vEditPrayer(id),tab='prayers';
   else if(tab==='ident')html=vEditIdent(id),tab='identity';
   else if(tab==='category')html=vEditCat(id),tab='categories';
+  else if(tab==='scripture')html=vEditScrip(id),tab='scriptures';
+  else if(tab==='stopic')html=vEditTopic(id),tab='stopics';
+  else if(tab==='scriptures')html=vAdminScrips(id||'');
+  else if(tab==='stopics')html=vAdminTopics();
   else if(tab==='identity')html=vAdminIdent();
   else if(tab==='categories')html=vAdminCats();
   else if(tab==='requests')html=vAdminReqs(id||'open');
@@ -301,8 +357,8 @@ function ta(name,val,rows){return '<textarea name="'+name+'" rows="'+(rows||5)+'
 function chk(name,label,on){return '<label class="check"><input type="checkbox" name="'+name+'"'+(on?' checked':'')+'>'+esc(label)+'</label>';}
 function editTools(kind,isNew,item){
   return '<p class="form-error" id="editErr" role="alert"></p><p class="status" role="status" id="editStatus"></p><button class="primary" type="submit" id="saveBtn">'+(isNew?'Add':'Save changes')+'</button>'+
-   (isNew?'':'<div class="action-row"><a class="ghost" href="'+(kind==='prayers'?'#/p/'+esc(item.id):kind==='identity'?'#/identity/'+esc(item.id):'#/c/'+esc(item.id))+'">'+I('search')+'View</a>'+
-    (kind==='categories'?'<span></span>':'<a class="ghost" href="'+esc(mailto(item.title,kind==='identity'?identText(item):prayerText(item)))+'" target="_top">'+I('mail')+'Email</a>')+
+   (isNew?'':'<div class="action-row"><a class="ghost" href="'+({prayers:'#/p/',identity:'#/identity/',categories:'#/c/',scriptures:'#/s/',scriptureTopics:'#/st/'}[kind])+esc(item.id)+'">'+I('search')+'View</a>'+
+    (kind==='categories'||kind==='scriptureTopics'?'<span></span>':'<a class="ghost" href="'+esc(kind==='scriptures'?mailto(item.reference,scripText(item)):mailto(item.title,kind==='identity'?identText(item):prayerText(item)))+'" target="_top">'+I('mail')+'Email</a>')+
     '<button type="button" class="ghost danger" id="delBtn">Delete</button></div><div id="confirmBox"></div>');
 }
 function vEditPrayer(id){
@@ -318,6 +374,39 @@ function vEditPrayer(id){
    field('More verses',ta('moreVerses',p.moreVerses,3),'Optional. One per line: Reference | verse text')+
    field('Id',inp('id',p.id,'maxlength="60" pattern="[a-z0-9-]+" placeholder="made from the title"'),isNew?'Used in links and the recording file name. Leave blank to make one from the title.':'Changing this breaks saved favorites and the recording link.')+
    chk('audio','Has a recording (site/audio/'+(p.id||'id')+'.mp3)',p.audio)+chk('active','Show on the site',p.active)+editTools('prayers',isNew,p)+'</form>';
+}
+function aTopic(id){return A.scriptureTopics.filter(function(t){return t.id===id;})[0];}
+function vAdminScrips(filter){
+  var groups=A.scriptureTopics.filter(function(t){return !filter||t.id===filter;}).map(function(t){
+    var xs=A.scriptures.filter(function(x){return x.topicId===t.id;});
+    return '<h2 class="section-title">'+esc(t.title)+'</h2><div class="stack">'+(xs.map(function(x){
+      return '<a class="row-link" href="#/admin/scripture/'+esc(x.id)+'"><h2>'+esc(x.reference)+'</h2><p>'+esc(x.summary||x.text)+'</p><span class="badges">'+(x.active?'':badge('Hidden','off'))+'</span></a>';}).join('')||'<p class="hint">No scriptures in this topic yet.</p>')+'</div>';}).join('');
+  return '<div class="toolbar"><a class="primary" href="#/admin/scripture/new'+(filter?'/'+esc(filter):'')+'">'+I('plus')+'Add scripture</a><button type="button" class="ghost" id="printScrips">'+I('print')+'Print'+(filter?' topic':' all')+'</button></div>'+
+   '<form class="request-form"><label>Show<select id="topicFilter"><option value="">All topics</option>'+A.scriptureTopics.map(function(t){return '<option value="'+esc(t.id)+'"'+(t.id===filter?' selected':'')+'>'+esc(t.title)+'</option>';}).join('')+'</select></label></form>'+
+   (A.scriptureTopics.length?groups:'<div class="empty"><h2>No scripture topics yet</h2><p>Run setupScriptures() in Apps Script, or add a topic under Scripture topics.</p></div>');
+}
+function vEditScrip(id){
+  var isNew=id==='new',x=isNew?{id:'',topicId:(route()[3]||A.scriptureTopics[0]&&A.scriptureTopics[0].id),reference:'',summary:'',text:'',active:true,sort:''}:A.scriptures.filter(function(y){return y.id===id;})[0];
+  if(!x)return '<div class="empty"><h2>Not found</h2><p>That scripture may have been deleted.</p></div>';
+  return '<form class="request-form" id="editForm" data-kind="scriptures" data-orig="'+esc(isNew?'':x.id)+'"><h2 class="section-title">'+(isNew?'Add a scripture':'Edit scripture')+'</h2>'+
+   field('Reference',inp('title',x.reference,'maxlength="120" placeholder="Philippians 4:6-7"'))+
+   field('Topic','<select name="topicId">'+A.scriptureTopics.map(function(t){return '<option value="'+esc(t.id)+'"'+(t.id===x.topicId?' selected':'')+'>'+esc(t.title)+'</option>';}).join('')+'</select>')+
+   field('Summary',inp('summary',x.summary,'maxlength="200" placeholder="Peace that passes all understanding"'),'The short line shown under the reference.')+
+   field('Verse text',ta('text',x.text,8),'Paste the verse from the World English Bible (WEB) so it matches the rest of the app.')+
+   '<div class="grid2">'+field('Sort order',inp('sort',x.sort,'type="number" step="1" placeholder="Lower shows first"'))+field('Id',inp('id',x.id,'maxlength="60" placeholder="made from topic + reference"'))+'</div>'+
+   chk('active','Show on the site',x.active)+editTools('scriptures',isNew,x)+'</form>';
+}
+function vAdminTopics(){
+  return '<div class="toolbar"><a class="primary" href="#/admin/stopic/new">'+I('plus')+'Add topic</a></div><div class="stack">'+A.scriptureTopics.map(function(t){var n=A.scriptures.filter(function(x){return x.topicId===t.id;}).length;
+    return '<a class="row-link" href="#/admin/stopic/'+esc(t.id)+'"><h2>'+esc(t.title)+'</h2>'+(t.description?'<p>'+esc(t.description)+'</p>':'')+'<span class="badges">'+badge(n+(n===1?' scripture':' scriptures'))+(t.active?'':badge('Hidden','off'))+'</span></a>';}).join('')+'</div>';
+}
+function vEditTopic(id){
+  var isNew=id==='new',t=isNew?{id:'',title:'',description:'',active:true,sort:''}:aTopic(id);
+  if(!t)return '<div class="empty"><h2>Not found</h2></div>';
+  return '<form class="request-form" id="editForm" data-kind="scriptureTopics" data-orig="'+esc(isNew?'':t.id)+'"><h2 class="section-title">'+(isNew?'Add a scripture topic':'Edit scripture topic')+'</h2>'+
+   field('Title',inp('title',t.title,'maxlength="120"'))+field('Description',ta('description',t.description,2),'Optional. Shown at the top of the topic page.')+
+   '<div class="grid2">'+field('Sort order',inp('sort',t.sort,'type="number" step="1"'))+field('Id',inp('id',t.id,'maxlength="60" placeholder="made from the title"'))+'</div>'+
+   chk('active','Show on the site',t.active)+editTools('scriptureTopics',isNew,t)+'</form>';
 }
 function vAdminIdent(){
   return '<div class="toolbar"><a class="primary" href="#/admin/ident/new">'+I('plus')+'Add statement</a><button type="button" class="ghost" id="printIdent">'+I('print')+'Print all</button></div><div class="stack">'+
@@ -374,20 +463,23 @@ function adminWire(r){
   if($('catFilter'))$('catFilter').onchange=function(){location.hash='#/admin/prayers'+(this.value?'/'+encodeURIComponent(this.value):'');};
   if($('printPrayers'))$('printPrayers').onclick=function(){var f=r[1]||'';var cs=A.categories.filter(function(c){return !f||c.id===f;});
     printDoc(f?aCat(f).title:'All prayers',cs.map(function(c){return '<h1 style="margin-top:24px">'+esc(c.title)+'</h1>'+A.prayers.filter(function(p){return p.categoryId===c.id&&p.active;}).map(function(p){return printItemHtml(p);}).join('');}).join(''));};
+  if($('topicFilter'))$('topicFilter').onchange=function(){location.hash='#/admin/scriptures'+(this.value?'/'+encodeURIComponent(this.value):'');};
+  if($('printScrips'))$('printScrips').onclick=function(){var f=r[1]||'';var ts=A.scriptureTopics.filter(function(t){return !f||t.id===f;});
+    printDoc(f?aTopic(f).title+' — scriptures':'Scriptures by topic',ts.map(function(t){return '<h1 style="margin-top:24px">'+esc(t.title)+'</h1>'+A.scriptures.filter(function(x){return x.topicId===t.id&&x.active;}).map(function(x){return scripPrintHtml(x);}).join('');}).join(''));};
   if($('printIdent'))$('printIdent').onclick=function(){printDoc('Who God says I am','<h1>Who God says I am</h1>'+A.identity.filter(function(a){return a.active;}).map(function(a){return printItemHtml(a);}).join(''));};
   var ef=$('editForm');
   if(ef){
     var kind=ef.getAttribute('data-kind'),orig=ef.getAttribute('data-orig');
     ef.onsubmit=function(e){e.preventDefault();var err=$('editErr'),b=$('saveBtn');err.textContent='';b.disabled=true;
       var o={};[].forEach.call(ef.elements,function(el){if(!el.name)return;o[el.name]=el.type==='checkbox'?el.checked:el.value;});
-      run('adminSave',token,kind,o,orig).then(function(res){afterSave(res);var to={prayers:'prayer',identity:'ident',categories:'category'}[kind];
+      run('adminSave',token,kind,o,orig).then(function(res){afterSave(res);var to={prayers:'prayer',identity:'ident',categories:'category',scriptures:'scripture',scriptureTopics:'stopic'}[kind];
         if(location.hash!=='#/admin/'+to+'/'+res.id)location.hash='#/admin/'+to+'/'+encodeURIComponent(res.id);else render();
         setTimeout(function(){status($('editStatus'),orig?'Saved. The site is updated.':'Added. The site is updated.');},30);},
        function(e){b.disabled=false;var m=adminFail(e);if(m)err.textContent=m;});};
     if($('delBtn'))$('delBtn').onclick=function(){
       $('confirmBox').innerHTML='<div class="confirm"><strong>Delete this for good?</strong><span>To keep it but hide it from the site, uncheck “Show on the site” instead.</span><div class="action-row two"><button type="button" class="ghost" id="noDel">Keep it</button><button type="button" class="primary" id="yesDel">Delete</button></div></div>';
       $('noDel').onclick=function(){$('confirmBox').innerHTML='';};
-      $('yesDel').onclick=function(){run('adminDelete',token,kind,orig).then(function(res){afterSave(res);location.hash='#/admin/'+kind;},function(e){var m=adminFail(e);if(m){$('confirmBox').innerHTML='';$('editErr').textContent=m;}});};
+      $('yesDel').onclick=function(){run('adminDelete',token,kind,orig).then(function(res){afterSave(res);location.hash='#/admin/'+({scriptureTopics:'stopics'}[kind]||kind);},function(e){var m=adminFail(e);if(m){$('confirmBox').innerHTML='';$('editErr').textContent=m;}});};
     };
   }
   if($('reqFilter'))$('reqFilter').onchange=function(){location.hash='#/admin/requests/'+encodeURIComponent(this.value);};
