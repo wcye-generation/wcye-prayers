@@ -12,14 +12,17 @@ function ss_() {
   return SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.openById(SHEET_ID);
 }
 
-const SHEETS = { settings: 'Settings', categories: 'Categories', prayers: 'Prayers', identity: 'Identity', requests: 'Requests' };
+const SHEETS = { settings: 'Settings', categories: 'Categories', prayers: 'Prayers', identity: 'Identity', requests: 'Requests',
+  scriptureTopics: 'Scripture Topics', scriptures: 'Scriptures' };
 
 const HEADERS = {
   Settings: ['Key', 'Value', 'Notes'],
   Categories: ['Id', 'Title', 'Description', 'Icon', 'Note Lead', 'Note Links', 'Note Tail', 'Sort', 'Active'],
   Prayers: ['Id', 'Category Id', 'Title', 'Section', 'Paragraphs', 'Verse Reference', 'Verse Text', 'More Verses', 'Has Audio', 'Sort', 'Active'],
   Identity: ['Id', 'Title', 'Paragraphs', 'Verse Reference', 'Verse Text', 'Has Audio', 'Sort', 'Active'],
-  Requests: ['Id', 'Received', 'First Name', 'Last Name', 'Phone', 'Call Back', 'Prayer Request', 'Status', 'Handled By', 'Notes', 'Updated']
+  Requests: ['Id', 'Received', 'First Name', 'Last Name', 'Phone', 'Call Back', 'Prayer Request', 'Status', 'Handled By', 'Notes', 'Updated'],
+  'Scripture Topics': ['Id', 'Title', 'Description', 'Sort', 'Active'],
+  Scriptures: ['Id', 'Topic Id', 'Reference', 'Summary', 'Verse Text', 'Sort', 'Active']
 };
 
 const REQUEST_STATUSES = ['New', 'Praying', 'Called back', 'Closed'];
@@ -40,7 +43,7 @@ const DEFAULT_SETTINGS = [
 ];
 const PUBLIC_SETTING_KEYS = DEFAULT_SETTINGS.map(r => r[0]).filter(k => k !== 'AdminPin');
 
-const CACHE_KEY = 'appdata_v2';
+const CACHE_KEY = 'appdata_v3';
 
 /* =================== Web app =================== */
 
@@ -57,11 +60,10 @@ function include(name) {
 
 /** Public content (active rows only), cached. */
 function getAppData() {
-  const cache = CacheService.getScriptCache();
-  const hit = cache.get(CACHE_KEY);
+  const hit = cacheGetBig_(CACHE_KEY);
   if (hit) return JSON.parse(hit);
   const data = buildPublicData_();
-  try { cache.put(CACHE_KEY, JSON.stringify(data), 60); } catch (e) { /* too large to cache */ }
+  cachePutBig_(CACHE_KEY, JSON.stringify(data), 60);
   return data;
 }
 
@@ -81,7 +83,9 @@ function buildPublicData_() {
     },
     categories: readCategories_().filter(c => c.active).map(stripAdmin_),
     prayers: readPrayers_().filter(p => p.active).map(stripAdmin_),
-    identity: readIdentity_().filter(p => p.active).map(stripAdmin_)
+    identity: readIdentity_().filter(p => p.active).map(stripAdmin_),
+    scriptureTopics: readScriptureTopics_().filter(t => t.active).map(stripAdmin_),
+    scriptures: readScriptures_().filter(x => x.active).map(stripAdmin_)
   };
 }
 
@@ -141,19 +145,21 @@ function adminLogout(token) { CacheService.getScriptCache().remove('adm_' + toke
 
 function adminGetAll(token) { auth_(token); return adminData_(); }
 
-/** kind: prayers | identity | categories. originalId blank for a new row. */
+/** kind: prayers | identity | categories | scriptures | scriptureTopics. originalId blank for a new row. */
 function adminSave(token, kind, item, originalId) {
   auth_(token);
   item = item || {};
-  const sheetName = { prayers: SHEETS.prayers, identity: SHEETS.identity, categories: SHEETS.categories }[kind];
+  const sheetName = { prayers: SHEETS.prayers, identity: SHEETS.identity, categories: SHEETS.categories,
+    scriptures: SHEETS.scriptures, scriptureTopics: SHEETS.scriptureTopics }[kind];
   if (!sheetName) throw new Error('Unknown type.');
 
   const title = clean_(item.title, 120);
-  if (!title) throw new Error('Add a title.');
-  let id = slug_(item.id || (originalId ? originalId : title));
+  if (!title) throw new Error(kind === 'scriptures' ? 'Add the scripture reference.' : 'Add a title.');
+  let id = slug_(item.id || (originalId ? originalId : (kind === 'scriptures' ? (item.topicId || '') + '-' + title : title)));
   if (!id) throw new Error('Add an Id using letters, numbers and dashes.');
 
-  const existing = { prayers: readPrayers_, identity: readIdentity_, categories: readCategories_ }[kind]();
+  const existing = { prayers: readPrayers_, identity: readIdentity_, categories: readCategories_,
+    scriptures: readScriptures_, scriptureTopics: readScriptureTopics_ }[kind]();
   if (existing.some(r => r.id === id && r.id !== originalId)) throw new Error('Another item already uses the Id "' + id + '".');
   if (originalId && !existing.some(r => r.id === originalId)) throw new Error('That item no longer exists. Refresh and try again.');
 
@@ -171,6 +177,13 @@ function adminSave(token, kind, item, originalId) {
     const paras = cleanParas_(item.paragraphs);
     if (!paras.length) throw new Error('Add the text.');
     row = [id, title, paras.join('\n\n'), clean_(item.verseRef, 80), clean_(item.verseText, 1500), !!item.audio, sort, active];
+  } else if (kind === 'scriptures') {
+    if (readScriptureTopics_().map(t => t.id).indexOf(item.topicId) < 0) throw new Error('Pick a topic.');
+    const text = clean_(String(item.text || '').replace(/\s*\n\s*/g, ' '), 4000);
+    if (!text) throw new Error('Add the verse text.');
+    row = [id, item.topicId, title, clean_(item.summary, 200), text, sort, active];
+  } else if (kind === 'scriptureTopics') {
+    row = [id, title, clean_(item.description, 300), sort, active];
   } else {
     const icon = ICONS.indexOf(item.icon) >= 0 ? item.icon : 'check';
     const links = String(item.noteLinks || '').split('\n').map(l => l.trim()).filter(Boolean)
@@ -192,6 +205,11 @@ function adminSave(token, kind, item, originalId) {
       const ps = sheet_(SHEETS.prayers), v = ps.getDataRange().getValues();
       for (let i = 1; i < v.length; i++) if (v[i][1] === originalId) ps.getRange(i + 1, 2).setValue(id);
     }
+    // Keep scriptures attached when a topic Id changes.
+    if (kind === 'scriptureTopics' && originalId && originalId !== id) {
+      const ss2 = sheet_(SHEETS.scriptures), v2 = ss2.getDataRange().getValues();
+      for (let i = 1; i < v2.length; i++) if (v2[i][1] === originalId) ss2.getRange(i + 1, 2).setValue(id);
+    }
   });
   clearCache();
   return { ok: true, id: id, data: adminData_(), pub: buildPublicData_() };
@@ -199,8 +217,12 @@ function adminSave(token, kind, item, originalId) {
 
 function adminDelete(token, kind, id) {
   auth_(token);
-  const sheetName = { prayers: SHEETS.prayers, identity: SHEETS.identity, categories: SHEETS.categories, requests: SHEETS.requests }[kind];
+  const sheetName = { prayers: SHEETS.prayers, identity: SHEETS.identity, categories: SHEETS.categories, requests: SHEETS.requests,
+    scriptures: SHEETS.scriptures, scriptureTopics: SHEETS.scriptureTopics }[kind];
   if (!sheetName) throw new Error('Unknown type.');
+  if (kind === 'scriptureTopics' && readScriptures_().some(x => x.topicId === id)) {
+    throw new Error('Move or delete the scriptures in this topic first.');
+  }
   if (kind === 'categories' && readPrayers_().some(p => p.categoryId === id)) {
     throw new Error('Move or delete the prayers in this category first.');
   }
@@ -267,6 +289,8 @@ function adminData_() {
     categories: readCategories_(),
     prayers: readPrayers_(),
     identity: readIdentity_(),
+    scriptureTopics: readScriptureTopics_(),
+    scriptures: readScriptures_(),
     requests: readRequests_().reverse()
   };
 }
@@ -306,10 +330,12 @@ function setup() {
   fillIfEmpty_(SHEETS.identity, seed.identity.map((p, i) => [
     p.id, p.title, p.paragraphs.join('\n\n'), p.verse ? p.verse.reference : '', p.verse ? p.verse.text : '', false, (i + 1) * 10, true]));
 
-  ['Categories', 'Prayers', 'Identity', 'Requests'].forEach(n => {
+  fillScriptures_();
+
+  ['Categories', 'Prayers', 'Identity', 'Requests', 'Scriptures'].forEach(n => {
     const sh = ss.getSheetByName(n);
     sh.getDataRange().setWrap(true).setVerticalAlignment('top');
-    ['Paragraphs', 'Prayer Request'].forEach(col => {
+    ['Paragraphs', 'Prayer Request', 'Verse Text'].forEach(col => {
       const idx = HEADERS[n].indexOf(col);
       if (idx >= 0) sh.setColumnWidth(idx + 1, 480);
     });
@@ -320,7 +346,59 @@ function setup() {
   Logger.log('Set up. Your leader PIN is on the Settings tab (AdminPin).');
 }
 
-function clearCache() { CacheService.getScriptCache().remove(CACHE_KEY); }
+/** Adds the Scripture Topics and Scriptures tabs and loads the CDM list. Safe to re-run: only fills empty tabs. */
+function setupScriptures() {
+  const ss = ss_();
+  ['Scripture Topics', 'Scriptures'].forEach(name => {
+    let sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, 1, HEADERS[name].length).setValues([HEADERS[name]])
+        .setFontWeight('bold').setBackground('#121b33').setFontColor('#f5f0e6');
+      sh.setFrozenRows(1);
+    }
+  });
+  fillScriptures_();
+  const sh = ss.getSheetByName('Scriptures');
+  sh.getDataRange().setWrap(true).setVerticalAlignment('top');
+  sh.setColumnWidth(5, 480);
+  clearCache();
+  Logger.log('Scriptures added: ' + (sh.getLastRow() - 1));
+}
+
+function fillScriptures_() {
+  if (typeof SCRIPTURE_SEED === 'undefined') return;
+  fillIfEmpty_(SHEETS.scriptureTopics, SCRIPTURE_SEED.topics.map((t, i) => [t.id, t.title, t.description || '', (i + 1) * 10, true]));
+  fillIfEmpty_(SHEETS.scriptures, SCRIPTURE_SEED.scriptures.map((x, i) => [x.id, x.topicId, x.reference, x.summary, x.text, (i + 1) * 10, true]));
+}
+
+function clearCache() {
+  const cache = CacheService.getScriptCache();
+  const n = Number(cache.get(CACHE_KEY + '_n') || 0);
+  const keys = [CACHE_KEY, CACHE_KEY + '_n'];
+  for (let i = 0; i < Math.max(n, 8); i++) keys.push(CACHE_KEY + '_' + i);
+  cache.removeAll(keys);
+}
+
+/** CacheService holds at most 100 KB per key, so large values are split across keys. */
+function cachePutBig_(key, str, seconds) {
+  try {
+    const size = 90000, parts = {};
+    let n = 0;
+    for (let i = 0; i < str.length; i += size) parts[key + '_' + (n++)] = str.slice(i, i + size);
+    parts[key + '_n'] = String(n);
+    CacheService.getScriptCache().putAll(parts, seconds);
+  } catch (e) { /* caching is best effort */ }
+}
+function cacheGetBig_(key) {
+  const cache = CacheService.getScriptCache();
+  const n = Number(cache.get(key + '_n') || 0);
+  if (!n) return null;
+  const keys = []; for (let i = 0; i < n; i++) keys.push(key + '_' + i);
+  const got = cache.getAll(keys);
+  if (Object.keys(got).length !== n) return null;
+  return keys.map(k => got[k]).join('');
+}
 
 function onEdit(e) {
   const name = e && e.range && e.range.getSheet().getName();
@@ -358,6 +436,19 @@ function readIdentity_() {
     id: r['Id'], title: r['Title'], paragraphs: splitParagraphs_(r['Paragraphs']),
     verse: r['Verse Reference'] ? { reference: r['Verse Reference'], text: r['Verse Text'] } : null,
     audio: truthy_(r['Has Audio']), sort: Number(r['Sort']) || 0, active: isActive_(r)
+  })).sort(bySort_);
+}
+function readScriptureTopics_() {
+  try { sheet_(SHEETS.scriptureTopics); } catch (e) { return []; }
+  return readRows_(SHEETS.scriptureTopics).map(r => ({
+    id: r['Id'], title: r['Title'], description: r['Description'] || '', sort: Number(r['Sort']) || 0, active: isActive_(r)
+  })).sort(bySort_);
+}
+function readScriptures_() {
+  try { sheet_(SHEETS.scriptures); } catch (e) { return []; }
+  return readRows_(SHEETS.scriptures).map(r => ({
+    id: r['Id'], topicId: r['Topic Id'], reference: r['Reference'], summary: r['Summary'] || '',
+    text: String(r['Verse Text'] || ''), sort: Number(r['Sort']) || 0, active: isActive_(r)
   })).sort(bySort_);
 }
 function readRequests_() {
