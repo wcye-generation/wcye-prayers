@@ -8,7 +8,7 @@ This rebuilds grace-prayers.pages.dev with the same look, and moves the content 
 - **This repo** is the wrapper. It deploys to Azure Static Web Apps, embeds the Apps Script web app, and hosts the narration MP3s and header logos.
 
 ```
-apps-script/   Code.gs, Seed.gs, ScriptureSeed.gs, Index.html, Styles.html, App.html, appsscript.json   (mirror of the Apps Script project)
+apps-script/   Code.gs, Seed.gs, ScriptureSeed.gs, Translations.gs, Index.html, Styles.html, App.html, appsscript.json   (mirror of the Apps Script project)
 data/          prayers-seed.json            (starter content: 10 categories, 35 prayers, 16 identity statements)
                scriptures-seed.json         (CDM Prayer Center scripture list: 21 topics, 138 scriptures, WEB text)
                scripture-changes.md         (corrections made when importing the CDM list)
@@ -19,7 +19,7 @@ scripts/       Get-PrayerAudio.ps1 / get-prayer-audio.sh   (download the MP3s an
 
 ## What people can do
 
-- **Everyone:** prayer of the day, browse by topic, **Scriptures by topic** (the CDM Prayer Center list), search, read aloud (recorded voice, or the device voice), save favorites on their phone, share, copy, **email** and **print** any prayer or statement, light/dark mode, and send a prayer request.
+- **Everyone:** prayer of the day, **Bible translation switcher** on every verse, browse by topic, **Scriptures by topic** (the CDM Prayer Center list), search, read aloud (recorded voice, or the device voice), save favorites on their phone, share, copy, **email** and **print** any prayer or statement, light/dark mode, and send a prayer request.
 - **Leaders** (Leader sign-in link at the bottom of the home page, or `/#/admin`, with the PIN):
   - **Add, edit, hide or delete** prayers, "Who God says I am" statements, categories, scriptures and scripture topics. Changes show on the site right away.
   - **Requests:** see new requests, update status (New, Praying, Called back, Closed), record who handled it and notes, **email** a request to a team member, **print** one request or the whole list, and delete.
@@ -49,6 +49,25 @@ scripts/       Get-PrayerAudio.ps1 / get-prayer-audio.sh   (download the MP3s an
 | Categories | Icons: home, wind, cloud, level, refresh, users, heart, book, shield, check. Colors exist for the original ten Ids. **Note Links**: `call 988 \| tel:988`. |
 | Requests | Private. Share the Sheet only with people who should see requests. |
 | Scripture Topics / Scriptures | From the CDM Prayer Center Training Guide (Sept 2026). One row per scripture: Topic Id, Reference, Summary, Verse Text (WEB). See `data/scripture-changes.md` for corrections. |
+| Verse Cache | Hidden. Stored KJV and BSB text for the app's references (filled by `warmTranslations()`). |
 | Settings | `RequestEmail` is where new requests are emailed. `AdminPin` is the leader PIN and is never sent to the public page. |
 
 Verse text is the World English Bible (public domain), the same as the original. The prayer of the day uses the same daily pick as the original site.
+
+## Bible translations
+
+Each verse has translation buttons that swap the text in place (no new window). The reader's choice is remembered on their phone and is also used for copy, email, print and read-aloud.
+
+| Code | Source | Key needed |
+|---|---|---|
+| WEB | Stored in the Sheet (default) | No |
+| KJV, BSB | bible-api.com, stored permanently in the hidden Verse Cache tab | No |
+| NIV, NLT, MSG | API.Bible (rest.api.bible) | Script Property `APIBIBLE_KEY` |
+| ESV | Crossway ESV API (non-commercial; notice and esv.org link shown) | Script Property `ESV_API_KEY` |
+
+- Add keys in Apps Script → **Project Settings → Script Properties**. A translation stays hidden until its key is set; the list refreshes within about a minute.
+- Licensed text (NIV, NLT, MSG, ESV) is fetched on demand, cached for 6 hours, never written to the Sheet, and shown with its copyright notice.
+- Only references that appear in the app can be fetched (max 40 per call).
+- `testTranslations()` logs a sample verse from each translation. `warmTranslations()` stores all KJV/BSB text (paced for bible-api.com's rate limit; rerun if it stops at the 5-minute guard).
+- Settings: `TranslationSwitch` sets which buttons show and their order (default `WEB, KJV, BSB, NIV, NLT, MSG, ESV`). `TranslationLinks` adds Bible Gateway link buttons for other versions (default `NLT, AMP, EASY`; codes already in the switch aren't repeated).
+- Tyndale's own NLT API shuts down Jan 1, 2027, so NLT comes through API.Bible.
