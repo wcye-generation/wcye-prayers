@@ -38,4 +38,10 @@ a.ghost{text-decoration:none;color:var(--text)}
   body.printing .app{display:none!important}
   body.printing #printArea{display:block}
 }
+.mail-dlg{border:0;border-radius:20px;padding:20px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--bg);color:var(--text);box-shadow:var(--shadow)}
+.mail-dlg::backdrop{background:rgba(10,15,30,.55)}
+.mail-dlg h2{margin:0;display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:1.5rem}
+.mail-dlg h2 .icon{width:26px;height:26px}
+.mail-dlg .mail-what{margin:-6px 0 0;color:var(--muted)}
+.mail-dlg .request-form textarea{min-height:90px}
 </style>
