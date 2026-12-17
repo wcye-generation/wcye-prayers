@@ -39,6 +39,7 @@ const DEFAULT_SETTINGS = [
   ['TranslationAbbr', 'WEB', 'Bible translation shown under each verse'],
   ['TranslationName', 'World English Bible', ''],
   ['TranslationLinks', 'NLT, AMP, EASY', 'Other translations shown as buttons under each verse; each opens that passage on Bible Gateway. Use Bible Gateway codes (NLT, AMP, EASY, ERV, NKJV, KJV, MSG). Leave blank for none.'],
+  ['TranslationSwitch', 'WEB, KJV, BSB, NIV, NLT, MSG, ESV', 'Translations offered as switch buttons on each verse, in order. Available: WEB, KJV, BSB, ASV, BBE, DARBY, OEB, NIV, NLT, MSG, ESV. NIV, NLT and MSG need APIBIBLE_KEY, and ESV needs ESV_API_KEY, in Script Properties.'],
   ['PublicUrl', 'https://prayer.wcye.org/', 'Address used in share, copy and email links'],
   ['AdminPin', '', 'PIN for the leader area at /#/admin (4–8 digits). Never sent to the public page.']
 ];
@@ -80,6 +81,7 @@ function buildPublicData_() {
       logoDark: String(s.LogoDarkUrl || '').trim(),
       translationAbbr: s.TranslationAbbr || '',
       translationName: s.TranslationName || '',
+      translations: (function () { try { return availableTranslations_(); } catch (e) { return []; } })(),
       translationLinks: String(s.TranslationLinks === undefined ? 'NLT, AMP, EASY' : s.TranslationLinks).split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(x => /^[A-Z0-9-]{2,12}$/.test(x)).slice(0, 8),
       publicUrl: String(s.PublicUrl || '').trim()
     },
