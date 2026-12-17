@@ -49,6 +49,12 @@ function cat(id){return D.categories.filter(function(c){return c.id===id;})[0];}
 function prayer(id){return D.prayers.filter(function(p){return p.id===id;})[0];}
 function verses(p){return (p.verse?[p.verse]:[]).concat(p.verses||[]);}
 function topics(){return D.scriptureTopics||[];}
+function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function topicCat(t){var n=norm(t.title);return D.categories.filter(function(c){return norm(c.title)===n;})[0]||null;}  // same name as a prayer topic: shown on that page
+var TOPIC_LOOK=[[/heal/,'heart','salvation'],[/fear|worry|anx/,'shield','fear'],[/peace/,'cloud','fear'],[/deliver|mental|mind/,'cloud','mental'],[/warfare|protect|legal|persecut|work/,'shield','esteem'],
+  [/famil|child|house|home/,'home','family'],[/marri|single|mate|relation/,'users','relationships'],[/financ|debt|prosper|employ|job|favor/,'level','recommitment'],
+  [/holy spirit|spirit/,'wind','in-christ'],[/wisdom|hearing|walk|word/,'book','school'],[/salvation|saved/,'heart','salvation']];
+function topicLook(t){var n=norm(t.title);for(var i=0;i<TOPIC_LOOK.length;i++)if(TOPIC_LOOK[i][0].test(n))return [TOPIC_LOOK[i][1],TOPIC_LOOK[i][2]];return ['scripture','in-christ'];}
 function topic(id){return topics().filter(function(t){return t.id===id;})[0];}
 function scrip(id){return (D.scriptures||[]).filter(function(x){return x.id===id;})[0];}
 function topicScrips(id){return (D.scriptures||[]).filter(function(x){return x.topicId===id;});}
@@ -157,6 +163,48 @@ function scripUrl(x){return base()?base()+'#/s/'+encodeURIComponent(x.id):'';}
 function scripText(x){var t=topic(x.topicId),v={reference:x.reference,text:x.text},o=vtext(v);return [x.reference+(x.summary?' — '+x.summary:''),'',o.text,x.reference+' ('+o.code+')',''].concat(noticeLines([v]),[(t?t.title+' · ':'')+D.settings.appTitle,scripUrl(x)]).join('\n').replace(/\n+$/,'');}
 function scripPrintHtml(x,kicker){return '<div class="item">'+(kicker?'<p class="meta">'+esc(kicker)+'</p>':'')+'<h2>'+esc(x.reference)+'</h2>'+(x.summary?'<p><em>'+esc(x.summary)+'</em></p>':'')+(function(){var v={reference:x.reference,text:x.text},o=vtext(v);return '<blockquote>'+esc(o.text)+'</blockquote><cite>'+esc(x.reference)+' ('+esc(o.code)+')</cite>'+noticeLines([v]).filter(Boolean).map(function(n){return '<p class="meta">'+esc(n)+'</p>';}).join('');})()+'</div>';}
 function mailto(subject,body){return 'mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);}
+/* ---------- email from the app ---------- */
+var MAILNAME='grace-prayers-mail-name';
+function mailTitle(k){var i=k.indexOf(':'),kind=i<0?k:k.slice(0,i),id=i<0?'':k.slice(i+1),x;
+  if(kind==='p'){x=prayer(id);return x?x.title:'';}
+  if(kind==='i'){x=D.identity.filter(function(a){return a.id===id;})[0];return x?x.title:'';}
+  if(kind==='idall')return 'Who God says I am (all '+D.identity.length+')';
+  if(kind==='s'){x=scrip(id);return x?x.reference:'';}
+  if(kind==='st'){x=topic(id);return x?x.title+' (all scriptures)':'';}
+  return '';}
+function openMail(key,href){
+  var dl=$('mailDlg');
+  if(!dl){dl=document.createElement('dialog');dl.id='mailDlg';dl.className='mail-dlg';dl.setAttribute('aria-labelledby','mailHead');document.body.appendChild(dl);
+    dl.addEventListener('click',function(e){if(e.target===dl)dl.close();});}
+  if(typeof dl.showModal!=='function'){window.open(href,'_top');return;}
+  var tr=trMeta(curTr);
+  dl.innerHTML='<form class="request-form" novalidate><h2 id="mailHead">'+I('mail')+'Email</h2><p class="mail-what">'+esc(mailTitle(key))+(curTr!=='WEB'?' · '+esc(curTr):'')+'</p>'+
+    field('Send to',inp('to','','type="email" multiple required placeholder="name@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"'),'Up to 5 addresses, separated by commas.')+
+    field('Your name (optional)',inp('sender',sget(MAILNAME)||'','maxlength="60" autocomplete="name"'),'So they know who sent it.')+
+    field('Add a note (optional)','<textarea name="note" rows="3" maxlength="300"></textarea>')+
+    '<input name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">'+
+    '<p class="form-error" role="alert"></p><button type="submit" class="primary">'+I('mail')+'Send email</button>'+
+    '<div class="action-row two"><button type="button" class="ghost" data-x>Cancel</button><a class="ghost" href="'+esc(href)+'" target="_top">Open my email app</a></div></form>';
+  var f=dl.querySelector('form'),err=f.querySelector('.form-error'),btn=f.querySelector('.primary');
+  f.querySelector('[data-x]').onclick=function(){dl.close();};
+  f.querySelector('a[target=_top]').addEventListener('click',function(){dl.close();});
+  f.onsubmit=function(e){e.preventDefault();err.textContent='';
+    var to=f.to.value.split(/[,;\s]+/).filter(Boolean);
+    if(!to.length){err.textContent='Enter an email address.';f.to.focus();return;}
+    if(to.length>5){err.textContent='Send to 5 addresses or fewer at a time.';f.to.focus();return;}
+    var bad=to.filter(function(x){return !/^[^@\s<>"]+@[^@\s<>"]+\.[a-z]{2,}$/i.test(x);});
+    if(bad.length){err.textContent='Check this address: '+bad[0];f.to.focus();return;}
+    btn.disabled=true;btn.lastChild.textContent='Sending…';
+    run('sendShareEmail',{key:key,to:to.join(','),name:f.sender.value,note:f.note.value,translation:curTr,website:f.website.value}).then(function(r){
+      if(r&&r.ok){sset(MAILNAME,f.sender.value.trim());
+        dl.innerHTML='<div class="request-form"><h2 id="mailHead">'+I('check')+'Sent</h2><p>'+esc(mailTitle(key))+' was emailed to '+esc(to.join(', '))+'.</p><button type="button" class="primary" data-x>Done</button></div>';
+        dl.querySelector('[data-x]').onclick=function(){dl.close();};dl.querySelector('[data-x]').focus();}
+      else{btn.disabled=false;btn.lastChild.textContent='Send email';err.textContent=(r&&r.error)||'The email couldn’t be sent.';}
+    },function(){btn.disabled=false;btn.lastChild.textContent='Send email';err.textContent='The email couldn’t be sent right now. Tap “Open my email app” instead.';});
+  };
+  dl.showModal();setTimeout(function(){f.to.focus();},50);
+}
+document.addEventListener('click',function(e){var a=e.target.closest('a[data-mail]');if(!a||e.defaultPrevented||!D||D.settings.shareEmail===false)return;e.preventDefault();openMail(a.getAttribute('data-mail'),a.getAttribute('href'));});
 function today(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
 function daily(){ // same pick as the original site (FNV-1a hash of the date)
   var ps=D.prayers;if(!ps.length)return null;var d=new Date(),s=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),h=2166136261;
@@ -209,12 +257,13 @@ function speak(p,b){
 /* =================== Public screens =================== */
 function vHome(){
   var d=daily(),c=d&&cat(d.categoryId),s=D.settings;
-  var tiles=D.categories.slice().sort(function(a,b){return a.title.localeCompare(b.title,'en',{sensitivity:'base'});}).map(function(c){
-    return '<a class="tile" href="#/c/'+esc(c.id)+'"><span class="tone tone-'+esc(c.id)+'">'+I(c.icon)+'</span><h3>'+esc(c.title)+'</h3></a>';}).join('');
+  var items=D.categories.map(function(c){return {title:c.title,href:'#/c/'+c.id,tone:c.id,icon:c.icon};})
+    .concat(topics().filter(function(t){return !topicCat(t);}).map(function(t){var l=topicLook(t);return {title:t.title,href:'#/st/'+t.id,tone:l[1],icon:l[0]};}));
+  var tiles=items.sort(function(a,b){return a.title.localeCompare(b.title,'en',{sensitivity:'base'});}).map(function(c){
+    return '<a class="tile" href="'+esc(c.href)+'"><span class="tone tone-'+esc(c.tone)+'">'+I(c.icon)+'</span><h3>'+esc(c.title)+'</h3></a>';}).join('');
   return '<div class="page">'+(s.tagline?'<p class="tagline">'+esc(s.tagline)+'</p>':'')+
    (d?'<a class="day" href="#/p/'+esc(d.id)+'"><p class="kicker">Prayer of the day</p><p class="meta">'+esc(today().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+'</p><h2>'+esc(d.title)+'</h2>'+(c?'<p>'+esc(c.title)+'</p>':'')+'<p class="clamp">'+esc(d.paragraphs[0]||'')+'</p><span class="text-action">Pray this</span></a>':'')+
    (D.identity.length?'<a class="identity-link" href="#/identity"><span class="tone tone-in-christ">'+I('shield')+'</span><span class="identity-copy"><strong>Who God says I am</strong><span>Loved, righteous, and free. Not a grade you earn.</span></span></a>':'')+
-   (topics().length?'<a class="identity-link" href="#/scriptures"><span class="tone tone-school">'+I('scripture')+'</span><span class="identity-copy"><strong>Scriptures by topic</strong><span>Verses to stand on for what you’re facing.</span></span></a>':'')+
    '<a class="request-link" href="#/request"><strong>Need special prayer?</strong><span>Send a prayer request to the '+esc(s.teamName)+'.</span></a>'+
    '<h2 class="section-title">Pray about</h2><div class="tiles">'+tiles+'</div>'+
    '<div class="footer"><a class="leader" href="#/admin">Leader sign-in</a></div></div>';
@@ -222,6 +271,8 @@ function vHome(){
 function vCategory(c){
   var ps=D.prayers.filter(function(p){return p.categoryId===c.id;}),last='',out='';
   ps.forEach(function(p){if(p.section&&p.section!==last)out+='<h2 class="section-title">'+esc(p.section)+'</h2>';last=p.section;out+=rowLink('#/p/'+esc(p.id),p.title,p.paragraphs[0]);});
+  topics().filter(function(t){return topicCat(t)===c;}).forEach(function(t){var xs=topicScrips(t.id);if(!xs.length)return;
+    out+='<h2 class="section-title">Scriptures</h2>'+xs.map(function(x){return rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text));}).join('');});
   return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">'+esc(c.title)+'</h1><p class="lede">'+esc(c.description)+'</p>'+noteHtml(c.note)+'<div class="stack">'+(out||'<div class="empty"><h2>No prayers yet</h2><p>Check back soon.</p></div>')+'</div></div>';
 }
 function vPrayer(p){
@@ -248,14 +299,15 @@ function vScriptures(){
    '<div class="stack">'+ts.map(function(t){var n=topicScrips(t.id).length;return rowLink('#/st/'+esc(t.id),t.title,t.description||(n+(n===1?' scripture':' scriptures')));}).join('')+'</div></div>';
 }
 function vTopic(t){
-  var xs=topicScrips(t.id);
-  return '<div class="page">'+back('#/scriptures','Scriptures')+'<h1 class="prayer-title" tabindex="-1">'+esc(t.title)+'</h1>'+(t.description?'<p class="lede">'+esc(t.description)+'</p>':'')+
+  var xs=topicScrips(t.id),fc=topicCat(t);if(fc)return vCategory(fc);
+  return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">'+esc(t.title)+'</h1>'+(t.description?'<p class="lede">'+esc(t.description)+'</p>':'')+
    (xs.length?'<div class="action-row two"><button type="button" class="ghost" id="printTopic">'+I('print')+'Print all</button><a class="ghost" data-mail="st:'+esc(t.id)+'" href="'+esc(mailto(t.title+' — scriptures',xs.map(scripText).join('\n\n———\n\n')))+'" target="_top">'+I('mail')+'Email all</a></div>':'')+
    '<div class="stack">'+(xs.map(function(x){return rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text));}).join('')||'<div class="empty"><h2>No scriptures yet</h2><p>Check back soon.</p></div>')+'</div></div>';
 }
 function vScripture(x){
   var t=topic(x.topicId),saved=favs().indexOf('s:'+x.id)>=0;
-  return '<article class="page">'+back(t?'#/st/'+esc(t.id):'#/scriptures',t?t.title:'Scriptures')+'<h1 class="prayer-title" tabindex="-1">'+esc(x.reference)+'</h1>'+
+  var tc=t&&topicCat(t);
+  return '<article class="page">'+back(tc?'#/c/'+esc(tc.id):t?'#/st/'+esc(t.id):'#/',tc?tc.title:t?t.title:'Home')+'<h1 class="prayer-title" tabindex="-1">'+esc(x.reference)+'</h1>'+
    (x.summary?'<p class="lede">'+esc(x.summary)+'</p>':'')+
    '<div class="verses">'+verseHtml({reference:x.reference,text:x.text})+'</div>'+
    '<div class="actions">'+(canSpeak()?'<button type="button" class="primary" id="readBtn" aria-pressed="false">'+I('speaker')+'Read it to me</button>':'<p class="hint">Read aloud isn’t available in this browser. You can still read the scripture here.</p>')+
@@ -308,7 +360,7 @@ function wire(v,id){
     };
     $('printBtn').onclick=function(){printDoc(x.reference,scripPrintHtml(x,tp?tp.title:'Scripture'));};
   }
-  if(v==='st'&&$('printTopic')){var tt=topic(id);$('printTopic').onclick=function(){printDoc(tt.title+' — scriptures','<h1>'+esc(tt.title)+'</h1><p class="meta">Scriptures by topic · World English Bible</p>'+topicScrips(tt.id).map(function(x){return scripPrintHtml(x);}).join(''));};}
+  if(v==='st'&&$('printTopic')){var tt=topic(id);$('printTopic').onclick=function(){printDoc(tt.title+' — scriptures','<h1>'+esc(tt.title)+'</h1><p class="meta">Scriptures · '+esc(trMeta(curTr).name)+'</p>'+topicScrips(tt.id).map(function(x){return scripPrintHtml(x);}).join(''));};}
   if(v==='identity'){
     [].forEach.call(document.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){var a=D.identity.filter(function(x){return x.id===b.getAttribute('data-copy');})[0];var st=b.closest('article').querySelector('.status');copyText(identText(a)).then(function(ok){status(st,ok?'Copied.':'Couldn’t copy.');});};});
     [].forEach.call(document.querySelectorAll('[data-print]'),function(b){b.onclick=function(){var a=D.identity.filter(function(x){return x.id===b.getAttribute('data-print');})[0];printDoc(a.title,printItemHtml(a,'Who God says I am'));};});
@@ -398,7 +450,7 @@ function chk(name,label,on){return '<label class="check"><input type="checkbox" 
 function editTools(kind,isNew,item){
   return '<p class="form-error" id="editErr" role="alert"></p><p class="status" role="status" id="editStatus"></p><button class="primary" type="submit" id="saveBtn">'+(isNew?'Add':'Save changes')+'</button>'+
    (isNew?'':'<div class="action-row"><a class="ghost" href="'+({prayers:'#/p/',identity:'#/identity/',categories:'#/c/',scriptures:'#/s/',scriptureTopics:'#/st/'}[kind])+esc(item.id)+'">'+I('search')+'View</a>'+
-    (kind==='categories'||kind==='scriptureTopics'?'<span></span>':'<a class="ghost" href="'+esc(kind==='scriptures'?mailto(item.reference,scripText(item)):mailto(item.title,kind==='identity'?identText(item):prayerText(item)))+'" target="_top">'+I('mail')+'Email</a>')+
+    (kind==='categories'||kind==='scriptureTopics'?'<span></span>':'<a class="ghost"'+(item.active===false?'':' data-mail="'+({prayers:'p:',identity:'i:',scriptures:'s:'}[kind])+esc(item.id)+'"')+' href="'+esc(kind==='scriptures'?mailto(item.reference,scripText(item)):mailto(item.title,kind==='identity'?identText(item):prayerText(item)))+'" target="_top">'+I('mail')+'Email</a>')+
     '<button type="button" class="ghost danger" id="delBtn">Delete</button></div><div id="confirmBox"></div>');
 }
 function vEditPrayer(id){
