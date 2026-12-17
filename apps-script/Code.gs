@@ -41,6 +41,8 @@ const DEFAULT_SETTINGS = [
   ['TranslationLinks', 'NLT, AMP, EASY', 'Other translations shown as buttons under each verse; each opens that passage on Bible Gateway. Use Bible Gateway codes (NLT, AMP, EASY, ERV, NKJV, KJV, MSG). Leave blank for none.'],
   ['TranslationSwitch', 'WEB, KJV, BSB, NIV, NLT, MSG, ESV', 'Translations offered as switch buttons on each verse, in order. Available: WEB, KJV, BSB, ASV, BBE, DARBY, OEB, NIV, NLT, MSG, ESV. NIV, NLT and MSG need APIBIBLE_KEY, and ESV needs ESV_API_KEY, in Script Properties.'],
   ['PublicUrl', 'https://prayer.wcye.org/', 'Address used in share, copy and email links'],
+  ['ShareEmail', 'On', 'On: Email buttons send from the app to an address the reader types. Off: they open the reader’s own email app.'],
+  ['ShareEmailDailyLimit', '60', 'Most emails the app sends per day from Email buttons (Gmail allows about 100 a day in total; 10 are kept for prayer requests)'],
   ['AdminPin', '', 'PIN for the leader area at /#/admin (4–8 digits). Never sent to the public page.']
 ];
 const PUBLIC_SETTING_KEYS = DEFAULT_SETTINGS.map(r => r[0]).filter(k => k !== 'AdminPin');
@@ -83,7 +85,8 @@ function buildPublicData_() {
       translationName: s.TranslationName || '',
       translations: (function () { try { return availableTranslations_(); } catch (e) { return []; } })(),
       translationLinks: String(s.TranslationLinks === undefined ? 'NLT, AMP, EASY' : s.TranslationLinks).split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(x => /^[A-Z0-9-]{2,12}$/.test(x)).slice(0, 8),
-      publicUrl: String(s.PublicUrl || '').trim()
+      publicUrl: String(s.PublicUrl || '').trim(),
+      shareEmail: !/^(off|no|false|0)$/i.test(String(s.ShareEmail || 'On').trim())
     },
     categories: readCategories_().filter(c => c.active).map(stripAdmin_),
     prayers: readPrayers_().filter(p => p.active).map(stripAdmin_),
@@ -537,4 +540,142 @@ function parseVerses_(v) {
   return String(v || '').split('\n').map(l => { const i = l.indexOf('|'); return i > 0 ? { reference: l.slice(0, i).trim(), text: l.slice(i + 1).trim() } : null; }).filter(Boolean);
 }
 function clean_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim().slice(0, max); }
+/* =================== Email from the app =================== */
+/**
+ * Public "Email" buttons send from the ministry account. The server builds the message from the
+ * item's Id, so only app content (plus a short note) can be sent. Limits: 5 addresses per send,
+ * ShareEmailDailyLimit per day, a burst limit, and a reserve kept for prayer-request emails.
+ */
+const SHARE_MAX_TO = 5;
+const SHARE_RESERVE = 10;   // daily Gmail quota kept back for prayer requests
+
+function sendShareEmail(req) {
+  req = req || {};
+  if (String(req.website || '').trim()) return { ok: true };   // honeypot
+  const s = getSettings_();
+  if (/^(off|no|false|0)$/i.test(String(s.ShareEmail || 'On').trim())) return { ok: false, error: 'Email from the app is turned off. Tap “Open my email app” instead.' };
+
+  const to = String(req.to || '').split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  if (!to.length) return { ok: false, error: 'Enter an email address.' };
+  if (to.length > SHARE_MAX_TO) return { ok: false, error: 'Send to ' + SHARE_MAX_TO + ' addresses or fewer at a time.' };
+  const bad = to.filter(e => !/^[^@\s<>"]+@[^@\s<>"]+\.[a-z]{2,}$/i.test(e));
+  if (bad.length) return { ok: false, error: 'Check this address: ' + bad[0] };
+  const from = clean_(req.name, 60);
+  const note = clean_(String(req.note || '').replace(/https?:\/\/\S+/gi, ''), 300);   // no links in notes
+
+  const item = shareItem_(String(req.key || ''), String(req.translation || 'WEB').toUpperCase());
+  if (!item) return { ok: false, error: 'Only items that are showing on the site can be emailed.' };
+
+  // limits
+  const cache = CacheService.getScriptCache();
+  const burst = Number(cache.get('share_burst') || 0);
+  if (burst >= 15) return { ok: false, error: 'A lot of emails just went out. Please try again in a few minutes.' };
+  const full = { ok: false, error: 'The app has sent all its emails for today. Tap “Open my email app” instead, or try again tomorrow.' };
+  if (MailApp.getRemainingDailyQuota() < to.length + SHARE_RESERVE) return full;
+  const limit = Math.max(0, Number(s.ShareEmailDailyLimit) || 60);
+  const props = PropertiesService.getScriptProperties();
+  const k = 'share_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd');
+  const okay = withLock_(() => {
+    const n = Number(props.getProperty(k) || 0);
+    if (n + to.length > limit) return false;
+    if (!n) Object.keys(props.getProperties()).forEach(x => { if (/^share_\d{8}$/.test(x) && x !== k) props.deleteProperty(x); });   // drop old days
+    props.setProperty(k, String(n + to.length));
+    return true;
+  });
+  if (!okay) return full;
+  cache.put('share_burst', String(burst + 1), 600);
+
+  const html = shareHtml_(item, from, note), body = shareText_(item, from, note);
+  try {
+    // one message per recipient, so addresses aren't shared with each other
+    to.forEach(addr => MailApp.sendEmail({ to: addr, subject: item.subject, htmlBody: html, body: body, name: s.AppTitle || 'Grace Prayers' }));
+  } catch (e) {
+    return { ok: false, error: 'The email couldn’t be sent right now. Tap “Open my email app” instead.' };
+  }
+  return { ok: true, sent: to.length };
+}
+
+/** Turns p:<id>, i:<id>, idall, s:<id>, st:<id> into blocks of text and verses. */
+function shareItem_(key, code) {
+  const d = getAppData(), i = key.indexOf(':'), kind = i < 0 ? key : key.slice(0, i), id = i < 0 ? '' : key.slice(i + 1);
+  const base = String(d.settings.publicUrl || '').replace(/#.*$/, '').replace(/\/?$/, '/');
+  const topicOf = tid => d.scriptureTopics.filter(t => t.id === tid)[0];
+  const scripBlock = x => { const t = topicOf(x.topicId); return { title: x.reference, lead: x.summary || '', paras: [], verses: [{ reference: x.reference, text: x.text }], kicker: t ? t.title : '', url: base + '#/s/' + encodeURIComponent(x.id) }; };
+  const identBlock = a => ({ title: a.title, paras: a.paragraphs || [], verses: a.verse ? [a.verse] : [], kicker: 'Who God says I am', url: base + '#/identity' });
+  let subject = '', blocks = [];
+  if (kind === 'p') {
+    const p = d.prayers.filter(x => x.id === id)[0]; if (!p) return null;
+    const c = d.categories.filter(x => x.id === p.categoryId)[0];
+    subject = p.title;
+    blocks = [{ title: p.title, paras: p.paragraphs || [], verses: (p.verse ? [p.verse] : []).concat(p.verses || []), kicker: c ? c.title : '', url: base + '#/p/' + encodeURIComponent(p.id) }];
+  } else if (kind === 'i') {
+    const a = d.identity.filter(x => x.id === id)[0]; if (!a) return null;
+    subject = a.title; blocks = [identBlock(a)];
+  } else if (kind === 'idall') {
+    if (!d.identity.length) return null;
+    subject = 'Who God says I am'; blocks = d.identity.map(identBlock);
+  } else if (kind === 's') {
+    const x = d.scriptures.filter(y => y.id === id)[0]; if (!x) return null;
+    subject = x.reference + (x.summary ? ' — ' + x.summary : ''); blocks = [scripBlock(x)];
+  } else if (kind === 'st') {
+    const t = topicOf(id); if (!t) return null;
+    const xs = d.scriptures.filter(x => x.topicId === id); if (!xs.length) return null;
+    subject = t.title + ' — scriptures'; blocks = xs.map(scripBlock);
+  } else return null;
+
+  // chosen translation (falls back to WEB per verse)
+  const notices = [];
+  blocks.forEach(b => b.verses.forEach(v => { v.code = 'WEB'; }));
+  if (code && code !== 'WEB') {
+    try {
+      const refs = [];
+      blocks.forEach(b => b.verses.forEach(v => { if (refs.indexOf(v.reference) < 0) refs.push(v.reference); }));
+      const r = getVerses(refs.slice(0, 40), code);
+      let used = false;
+      blocks.forEach(b => b.verses.forEach(v => { if (r.texts[v.reference]) { v.text = r.texts[v.reference]; v.code = code; used = true; } }));
+      const t = TRANSLATIONS[code];
+      if (used && t && t.key) notices.push(r.notice + (r.link ? ' ' + r.link : ''));
+    } catch (e) { /* send in WEB */ }
+  }
+  return { subject: clean_(subject, 150), blocks: blocks, notices: notices, appTitle: d.settings.appTitle || 'Grace Prayers', home: base };
+}
+
+function shareHtml_(item, from, note) {
+  const f = 'font-family:Georgia,serif;', sans = 'font-family:Arial,Helvetica,sans-serif;';
+  const intro = (from || note) ? '<div style="' + sans + 'background:#f5f0e6;border-radius:10px;padding:12px 14px;margin:0 0 18px;color:#1f2a44">' +
+    (from ? '<p style="margin:0 0 4px;font-weight:bold">' + esc_(from) + ' sent you this from ' + esc_(item.appTitle) + '.</p>' : '') +
+    (note ? '<p style="margin:0;white-space:pre-wrap">' + esc_(note) + '</p>' : '') + '</div>' : '';
+  const blocks = item.blocks.map(b =>
+    '<div style="margin:0 0 26px">' +
+    (b.kicker ? '<p style="' + sans + 'margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a6d2f">' + esc_(b.kicker) + '</p>' : '') +
+    '<h2 style="' + f + 'margin:0 0 10px;font-size:22px;color:#1f2a44">' + esc_(b.title) + '</h2>' +
+    (b.lead ? '<p style="' + sans + 'margin:0 0 10px;font-style:italic;color:#444">' + esc_(b.lead) + '</p>' : '') +
+    b.paras.map(p => '<p style="' + f + 'margin:0 0 12px;font-size:17px;line-height:1.55;color:#222">' + esc_(p) + '</p>').join('') +
+    b.verses.map(v => '<blockquote style="' + f + 'margin:12px 0;padding:10px 14px;border-left:4px solid #c9a24a;background:#faf7f0;font-size:16px;line-height:1.5;color:#222">' +
+      esc_(v.text) + '<br><span style="' + sans + 'font-size:13px;color:#555">' + esc_(v.reference) + ' (' + esc_(v.code) + ')</span></blockquote>').join('') +
+    (b.url && item.blocks.length === 1 ? '<p style="' + sans + 'margin:8px 0 0"><a href="' + esc_(b.url) + '" style="color:#1f4fa0">Open in ' + esc_(item.appTitle) + '</a></p>' : '') +
+    '</div>').join('<hr style="border:0;border-top:1px solid #e5dccb;margin:0 0 22px">');
+  const foot = '<p style="' + sans + 'font-size:12px;color:#777;margin:18px 0 0">' +
+    item.notices.map(n => esc_(n) + '<br>').join('') +
+    'Sent from <a href="' + esc_(item.home) + '" style="color:#777">' + esc_(item.appTitle) + '</a>' + (from ? ' at the request of ' + esc_(from) : '') + '.</p>';
+  return '<div style="max-width:620px;margin:0 auto;padding:8px">' + intro + blocks + foot + '</div>';
+}
+
+function shareText_(item, from, note) {
+  const out = [];
+  if (from) out.push(from + ' sent you this from ' + item.appTitle + '.');
+  if (note) out.push(note);
+  if (out.length) out.push('');
+  item.blocks.forEach((b, i) => {
+    if (i) out.push('———', '');
+    out.push(b.title); if (b.lead) out.push(b.lead); out.push('');
+    b.paras.forEach(p => out.push(p, ''));
+    b.verses.forEach(v => out.push(v.text, v.reference + ' (' + v.code + ')', ''));
+    if (b.url && item.blocks.length === 1) out.push(b.url, '');
+  });
+  item.notices.forEach(n => out.push(n));
+  out.push('Sent from ' + item.appTitle + ' ' + item.home);
+  return out.join('\n');
+}
+
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
