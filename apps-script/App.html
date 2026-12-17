@@ -50,7 +50,11 @@ function prayer(id){return D.prayers.filter(function(p){return p.id===id;})[0];}
 function verses(p){return (p.verse?[p.verse]:[]).concat(p.verses||[]);}
 function topics(){return D.scriptureTopics||[];}
 function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
-function topicCat(t){var n=norm(t.title);return D.categories.filter(function(c){return norm(c.title)===n;})[0]||null;}  // same name as a prayer topic: shown on that page
+function mergeOf(t){var m=(D.settings.topicMerges||{})[t.id],n=norm(t.title),c,p;  // TopicMerges setting, or same name as a prayer topic
+  if(m){c=cat(m);if(c)return {cat:c};p=topic(m);if(p&&p!==t&&!(D.settings.topicMerges||{})[p.id])return {topic:p};}
+  c=D.categories.filter(function(x){return norm(x.title)===n;})[0];return c?{cat:c}:{};}
+function topicCat(t){return mergeOf(t).cat||null;}      // shown on a prayer topic's page
+function topicParent(t){return mergeOf(t).topic||null;} // shown as a section of another scripture topic
 var TOPIC_LOOK=[[/heal/,'heart','salvation'],[/fear|worry|anx/,'shield','fear'],[/peace/,'cloud','fear'],[/deliver|mental|mind/,'cloud','mental'],[/warfare|protect|legal|persecut|work/,'shield','esteem'],
   [/famil|child|house|home/,'home','family'],[/marri|single|mate|relation/,'users','relationships'],[/financ|debt|prosper|employ|job|favor/,'level','recommitment'],
   [/holy spirit|spirit/,'wind','in-christ'],[/wisdom|hearing|walk|word/,'book','school'],[/salvation|saved/,'heart','salvation']];
@@ -258,7 +262,7 @@ function speak(p,b){
 function vHome(){
   var d=daily(),c=d&&cat(d.categoryId),s=D.settings;
   var items=D.categories.map(function(c){return {title:c.title,href:'#/c/'+c.id,tone:c.id,icon:c.icon};})
-    .concat(topics().filter(function(t){return !topicCat(t);}).map(function(t){var l=topicLook(t);return {title:t.title,href:'#/st/'+t.id,tone:l[1],icon:l[0]};}));
+    .concat(topics().filter(function(t){return !topicCat(t)&&!topicParent(t);}).map(function(t){var l=topicLook(t);return {title:t.title,href:'#/st/'+t.id,tone:l[1],icon:l[0]};}));
   var tiles=items.sort(function(a,b){return a.title.localeCompare(b.title,'en',{sensitivity:'base'});}).map(function(c){
     return '<a class="tile" href="'+esc(c.href)+'"><span class="tone tone-'+esc(c.tone)+'">'+I(c.icon)+'</span><h3>'+esc(c.title)+'</h3></a>';}).join('');
   return '<div class="page">'+(s.tagline?'<p class="tagline">'+esc(s.tagline)+'</p>':'')+
@@ -271,8 +275,9 @@ function vHome(){
 function vCategory(c){
   var ps=D.prayers.filter(function(p){return p.categoryId===c.id;}),last='',out='';
   ps.forEach(function(p){if(p.section&&p.section!==last)out+='<h2 class="section-title">'+esc(p.section)+'</h2>';last=p.section;out+=rowLink('#/p/'+esc(p.id),p.title,p.paragraphs[0]);});
-  topics().filter(function(t){return topicCat(t)===c;}).forEach(function(t){var xs=topicScrips(t.id);if(!xs.length)return;
-    out+='<h2 class="section-title">Scriptures</h2>'+xs.map(function(x){return rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text));}).join('');});
+  var fts=topics().filter(function(t){return topicCat(t)===c&&topicScrips(t.id).length;});
+  fts.forEach(function(t){var xs=topicScrips(t.id);
+    out+='<h2 class="section-title">'+(fts.length>1&&norm(t.title)!==norm(c.title)?esc(t.title):'Scriptures')+'</h2>'+xs.map(function(x){return rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text));}).join('');});
   return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">'+esc(c.title)+'</h1><p class="lede">'+esc(c.description)+'</p>'+noteHtml(c.note)+'<div class="stack">'+(out||'<div class="empty"><h2>No prayers yet</h2><p>Check back soon.</p></div>')+'</div></div>';
 }
 function vPrayer(p){
@@ -299,14 +304,16 @@ function vScriptures(){
    '<div class="stack">'+ts.map(function(t){var n=topicScrips(t.id).length;return rowLink('#/st/'+esc(t.id),t.title,t.description||(n+(n===1?' scripture':' scriptures')));}).join('')+'</div></div>';
 }
 function vTopic(t){
-  var xs=topicScrips(t.id),fc=topicCat(t);if(fc)return vCategory(fc);
+  var xs=topicScrips(t.id),fc=topicCat(t),pt=topicParent(t);if(fc)return vCategory(fc);if(pt)return vTopic(pt);
+  var subs=topics().filter(function(s){return topicParent(s)===t&&topicScrips(s.id).length;});
   return '<div class="page">'+back('#/','Home')+'<h1 class="prayer-title" tabindex="-1">'+esc(t.title)+'</h1>'+(t.description?'<p class="lede">'+esc(t.description)+'</p>':'')+
    (xs.length?'<div class="action-row two"><button type="button" class="ghost" id="printTopic">'+I('print')+'Print all</button><a class="ghost" data-mail="st:'+esc(t.id)+'" href="'+esc(mailto(t.title+' — scriptures',xs.map(scripText).join('\n\n———\n\n')))+'" target="_top">'+I('mail')+'Email all</a></div>':'')+
-   '<div class="stack">'+(xs.map(function(x){return rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text));}).join('')||'<div class="empty"><h2>No scriptures yet</h2><p>Check back soon.</p></div>')+'</div></div>';
+   '<div class="stack">'+(xs.map(function(x){return rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text));}).join('')+
+     subs.map(function(s){return '<h2 class="section-title">'+esc(s.title)+'</h2>'+topicScrips(s.id).map(function(x){return rowLink('#/s/'+esc(x.id),x.reference,x.summary||snippet(x.text));}).join('');}).join('')||'<div class="empty"><h2>No scriptures yet</h2><p>Check back soon.</p></div>')+'</div></div>';
 }
 function vScripture(x){
   var t=topic(x.topicId),saved=favs().indexOf('s:'+x.id)>=0;
-  var tc=t&&topicCat(t);
+  var tp=t&&topicParent(t);if(tp)t=tp;var tc=t&&topicCat(t);
   return '<article class="page">'+back(tc?'#/c/'+esc(tc.id):t?'#/st/'+esc(t.id):'#/',tc?tc.title:t?t.title:'Home')+'<h1 class="prayer-title" tabindex="-1">'+esc(x.reference)+'</h1>'+
    (x.summary?'<p class="lede">'+esc(x.summary)+'</p>':'')+
    '<div class="verses">'+verseHtml({reference:x.reference,text:x.text})+'</div>'+
