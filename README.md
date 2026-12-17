@@ -19,7 +19,7 @@ scripts/       Get-PrayerAudio.ps1 / get-prayer-audio.sh   (download the MP3s an
 
 ## What people can do
 
-- **Everyone:** prayer of the day, **Bible translation switcher** on every verse, browse by topic, **Scriptures by topic** (the CDM Prayer Center list), search, read aloud (recorded voice, or the device voice), save favorites on their phone, share, copy, **email** and **print** any prayer or statement, light/dark mode, and send a prayer request.
+- **Everyone:** prayer of the day, **Bible translation switcher** on every verse, **Pray about** grid with prayer topics and scripture topics (the CDM Prayer Center list) together, search, read aloud (recorded voice, or the device voice), save favorites on their phone, share, copy, **email** (sent from the app to any address, or through their own mail app) and **print** any prayer, statement or scripture, light/dark mode, and send a prayer request.
 - **Leaders** (Leader sign-in link at the bottom of the home page, or `/#/admin`, with the PIN):
   - **Add, edit, hide or delete** prayers, "Who God says I am" statements, categories, scriptures and scripture topics. Changes show on the site right away.
   - **Requests:** see new requests, update status (New, Praying, Called back, Closed), record who handled it and notes, **email** a request to a team member, **print** one request or the whole list, and delete.
@@ -50,7 +50,7 @@ scripts/       Get-PrayerAudio.ps1 / get-prayer-audio.sh   (download the MP3s an
 | Requests | Private. Share the Sheet only with people who should see requests. |
 | Scripture Topics / Scriptures | From the CDM Prayer Center Training Guide (Sept 2026). One row per scripture: Topic Id, Reference, Summary, Verse Text (WEB). See `data/scripture-changes.md` for corrections. |
 | Verse Cache | Hidden. Stored KJV and BSB text for the app's references (filled by `warmTranslations()`). |
-| Settings | `RequestEmail` is where new requests are emailed. `AdminPin` is the leader PIN and is never sent to the public page. |
+| Settings | `RequestEmail` is where new requests are emailed. `ShareEmail` (On/Off) and `ShareEmailDailyLimit` control Email buttons (see below). `AdminPin` is the leader PIN and is never sent to the public page. |
 
 Verse text is the World English Bible (public domain), the same as the original. The prayer of the day uses the same daily pick as the original site.
 
@@ -71,3 +71,14 @@ Each verse has translation buttons that swap the text in place (no new window). 
 - `testTranslations()` logs a sample verse from each translation. `warmTranslations()` stores all KJV/BSB text (paced for bible-api.com's rate limit; rerun if it stops at the 5-minute guard).
 - Settings: `TranslationSwitch` sets which buttons show and their order (default `WEB, KJV, BSB, NIV, NLT, MSG, ESV`). `TranslationLinks` adds Bible Gateway link buttons for other versions (default `NLT, AMP, EASY`; codes already in the switch aren't repeated).
 - Tyndale's own NLT API shuts down Jan 1, 2027, so NLT comes through API.Bible.
+
+## Email from the app
+
+Email buttons open a form: the reader types up to 5 addresses, plus an optional name and a short note (300 characters, links removed). The app sends it from the ministry Gmail account. The server builds the message from the item's Id, so only app content can be sent. Each recipient gets their own copy, and verses use the reader's chosen translation, with its notice.
+
+- **Limits:** `ShareEmailDailyLimit` per day (default 60), 15 sends per 10 minutes, and 10 of Gmail's ~100 daily emails kept back for prayer requests. When a limit is reached, the reader is told to tap **Open my email app**, which works as before.
+- `ShareEmail` = Off makes Email buttons open the reader's own mail app instead.
+
+## Pray about
+
+Scripture topics show in the home **Pray about** grid next to the prayer topics, in A–Z order. Each one opens a list page like a prayer topic. A scripture topic with the same name as a prayer topic (for example **Salvation**) shows as a **Scriptures** section on that prayer topic's page instead of a second tile. Scripture topic icons and colors are picked from words in the title.
