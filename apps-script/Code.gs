@@ -42,7 +42,7 @@ const DEFAULT_SETTINGS = [
   ['TranslationSwitch', 'WEB, KJV, BSB, NIV, NLT, MSG, ESV', 'Translations offered as switch buttons on each verse, in order. Available: WEB, KJV, BSB, ASV, BBE, DARBY, OEB, NIV, NLT, MSG, ESV. NIV, NLT and MSG need APIBIBLE_KEY, and ESV needs ESV_API_KEY, in Script Properties.'],
   ['PublicUrl', 'https://prayer.wcye.org/', 'Address used in share, copy and email links'],
   ['ShareEmail', 'On', 'On: Email buttons send from the app to an address the reader types. Off: they open the reader’s own email app.'],
-  ['TopicMerges', 'family-issues-loved-ones-children = family, healing-barren-womb = healing', 'Combine topics: a scripture topic shown on a prayer topic’s page, or as a section of another scripture topic, instead of as its own tile. Pairs of scripture-topic-id = prayer-topic-id or scripture-topic-id, separated by commas. Topics with the same name (like Salvation) combine automatically.'],
+  ['TopicMerges', 'family-issues-loved-ones-children = family, healing-barren-womb = healing, overcoming-fear-and-worry = fear, deliverance-mentally-disturbed = mental, marriage = relationships, singles-finding-a-mate = relationships', 'Combine topics: a scripture topic shown on a prayer topic’s page, or as a section of another scripture topic, instead of as its own tile. Pairs of scripture-topic-id = prayer-topic-id or scripture-topic-id, separated by commas. Topics with the same name (like Salvation) combine automatically.'],
   ['ShareEmailDailyLimit', '60', 'Most emails the app sends per day from Email buttons (Gmail allows about 100 a day in total; 10 are kept for prayer requests)'],
   ['AdminPin', '', 'PIN for the leader area at /#/admin (4–8 digits). Never sent to the public page.']
 ];
@@ -88,7 +88,7 @@ function buildPublicData_() {
       translationLinks: String(s.TranslationLinks === undefined ? 'NLT, AMP, EASY' : s.TranslationLinks).split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(x => /^[A-Z0-9-]{2,12}$/.test(x)).slice(0, 8),
       publicUrl: String(s.PublicUrl || '').trim(),
       shareEmail: !/^(off|no|false|0)$/i.test(String(s.ShareEmail || 'On').trim()),
-      topicMerges: String(s.TopicMerges === undefined ? 'family-issues-loved-ones-children = family, healing-barren-womb = healing' : s.TopicMerges).split(',').reduce((m, pair) => { const x = pair.split('=').map(v => slug_(v)); if (x.length === 2 && x[0] && x[1]) m[x[0]] = x[1]; return m; }, {})
+      topicMerges: String(s.TopicMerges === undefined ? 'family-issues-loved-ones-children = family, healing-barren-womb = healing, overcoming-fear-and-worry = fear, deliverance-mentally-disturbed = mental, marriage = relationships, singles-finding-a-mate = relationships' : s.TopicMerges).split(',').reduce((m, pair) => { const x = pair.split('=').map(v => slug_(v)); if (x.length === 2 && x[0] && x[1]) m[x[0]] = x[1]; return m; }, {})
     },
     categories: readCategories_().filter(c => c.active).map(stripAdmin_),
     prayers: readPrayers_().filter(p => p.active).map(stripAdmin_),
